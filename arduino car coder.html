@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Electronics & Arduino Code Generator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f172a;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Left Sidebar (Steps & MCU Switcher) */
+        #sidebar {
+            width: 280px;
+            min-width: 280px;
+            background-color: #1e293b;
+            padding: 12px;
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        #sidebar h2 {
+            font-size: 1rem;
+            margin: 0 0 2px 0;
+            color: #fbbf24;
+            text-align: center;
+            border-bottom: 1.5px solid #334155;
+            padding-bottom: 5px;
+        }
+
+        .mcu-btn {
+            background-color: #334155;
+            color: white;
+            border: none;
+            padding: 7px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .mcu-btn:hover { background-color: #475569; }
+        .mcu-btn.active {
+            background-color: #2563eb;
+            box-shadow: 0 0 8px rgba(37, 99, 235, 0.6);
+        }
+
+        .control-row {
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-btn {
+            flex: 1;
+            border: none;
+            padding: 7px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: white;
+            transition: opacity 0.2s, background 0.2s;
+        }
+        .action-btn:hover:not(:disabled) { opacity: 0.9; }
+        .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .clear-btn { background-color: #dc2626; }
+        .voice-btn { background-color: #16a34a; }
+        .voice-btn.muted { background-color: #64748b; }
+        .nav-btn { background-color: #334155; border: 1px solid #475569; }
+        .nav-btn:hover:not(:disabled) { background-color: #2563eb; }
+
+        /* Guided Steps Box */
+        .steps-box {
+            background-color: #0f172a;
+            border-radius: 8px;
+            padding: 8px;
+            border: 1px solid #334155;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .steps-box h3 {
+            margin: 0 0 6px 0;
+            font-size: 0.88rem;
+            color: #60a5fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 5px 7px;
+            margin-bottom: 4px;
+            border-radius: 5px;
+            background-color: #1e293b;
+            font-size: 0.74rem;
+            line-height: 1.28;
+            border-left: 3.5px solid #64748b;
+            transition: all 0.2s;
+        }
+
+        .step-item.active-step {
+            border-left-color: #fbbf24;
+            background-color: #283548;
+        }
+
+        .step-item.completed-step {
+            border-left-color: #22c55e;
+            background-color: #163029;
+            color: #bbf7d0;
+        }
+
+        .step-icon {
+            font-weight: bold;
+            min-width: 18px;
+        }
+
+        .repeat-btn {
+            background: #2563eb;
+            border: none;
+            color: white;
+            border-radius: 4px;
+            padding: 2px 7px;
+            font-size: 0.72rem;
+            cursor: pointer;
+        }
+
+        /* Main Right Area: Top Split (Canvas Left + Programming Table Right) & Bottom Code IDE */
+        #main-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Full height when code panel is hidden; 60% when code panel appears */
+        #top-split {
+            height: 100%;
+            display: flex;
+            position: relative;
+            transition: height 0.3s ease;
+        }
+
+        #top-split.code-visible {
+            height: 60%;
+            min-height: 360px;
+            border-bottom: 2px solid #334155;
+        }
+
+        /* Top-Left: Electronics SVG Workspace */
+        #workspace {
+            flex: 1;
+            position: relative;
+            background-color: #131b2e;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 22px 22px;
+            overflow: hidden;
+        }
+
+        /* Screwdriver Cursor with Tip Hotspot at (2, 34) */
+        #workspace.screwdriver-mode,
+        #workspace.screwdriver-mode .pin,
+        #workspace.screwdriver-mode svg {
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><polygon points='1,35 4,29 7,32' fill='%23e2e8f0' stroke='%230f172a' stroke-width='1'/><line x1='5.5' y1='30.5' x2='17' y2='19' stroke='%23cbd5e0' stroke-width='3.5' stroke-linecap='round'/><rect x='18' y='2' width='10' height='18' rx='4' transform='rotate(45 23 11)' fill='%23f59e0b' stroke='%231a202c' stroke-width='1.5'/></svg>") 2 34, pointer !important;
+        }
+
+        #canvas {
+            width: 100%;
+            height: calc(100% - 34px);
+            display: block;
+        }
+
+        svg text {
+            pointer-events: none;
+        }
+
+        /* Statusbar inside bottom of top-left workspace */
+        #statusbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 34px;
+            line-height: 34px;
+            background-color: #1e293b;
+            padding: 0 12px;
+            text-align: center;
+            font-size: 0.92rem;
+            font-weight: bold;
+            color: #fbbf24;
+            border-top: 1px solid #334155;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Top-Right: Pin Mapping & Motion Programming Panel */
+        #right-programming-pane {
+            width: 350px;
+            min-width: 350px;
+            background-color: #0f172a;
+            border-left: 2px solid #334155;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        #right-pane-placeholder {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        #pin-mapping-card {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #pin-mapping-card table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            color: white;
+        }
+
+        #pin-mapping-card th, #pin-mapping-card td {
+            border: 1px solid #334155;
+            padding: 5px 6px;
+        }
+
+        .tbl-group-right {
+            background-color: #1d4ed8;
+            color: #fbbf24;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .tbl-group-left {
+            background-color: #0369a1;
+            color: #38bdf8;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .tbl-subhead {
+            background-color: #1e293b;
+            font-weight: bold;
+            font-size: 0.84rem;
+            color: #e2e8f0;
+        }
+
+        .tbl-subhead.active-col {
+            background-color: #78350f;
+            color: #fbbf24;
+        }
+
+        .tbl-val {
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: #00ff44;
+            background-color: #0f172a;
+        }
+
+        .hl-cell {
+            background-color: #1e293b;
+            padding: 5px 4px !important;
+        }
+
+        .hl-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            align-items: center;
+        }
+
+        .hl-btn {
+            width: 42px;
+            padding: 3px 0;
+            border-radius: 4px;
+            border: 1.5px solid #64748b;
+            background-color: #334155;
+            color: #cbd5e1;
+            font-weight: bold;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .hl-btn:hover { border-color: #fbbf24; }
+        .hl-btn.active-h {
+            background-color: #16a34a;
+            border-color: #86efac;
+            color: #ffffff;
+        }
+        .hl-btn.active-l {
+            background-color: #2563eb;
+            border-color: #93c5fd;
+            color: #ffffff;
+        }
+
+        .motor-state-badge {
+            font-size: 0.74rem;
+            font-weight: bold;
+            padding: 2px 5px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .state-fwd { background: #14532d; color: #4ade80; }
+        .state-rev { background: #1e3a8a; color: #60a5fa; }
+        .state-stop { background: #334155; color: #cbd5e1; }
+        .state-err { background: #7f1d1d; color: #fca5a5; }
+
+        #motion-builder-area {
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .robot-preview-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #1e293b;
+            border-radius: 8px;
+            padding: 6px 10px;
+            border: 1px solid #334155;
+        }
+
+        .motion-summary-box {
+            flex: 1;
+            padding-left: 10px;
+        }
+
+        .motion-title {
+            font-size: 0.92rem;
+            font-weight: bold;
+            color: #fbbf24;
+            margin-bottom: 2px;
+        }
+
+        .motion-sub {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .add-motion-btn {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border: 1.5px solid #60a5fa;
+            border-radius: 7px;
+            padding: 7px 10px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+
+        .add-motion-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+
+        .add-motion-btn:disabled {
+            background: #475569;
+            border-color: #64748b;
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #saved-motions-list {
+            max-height: 115px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .saved-motion-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #1e293b;
+            border-left: 4px solid #00ff44;
+            padding: 5px 8px;
+            border-radius: 5px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .saved-motion-item:hover { background-color: #283548; }
+        .saved-motion-item.selected-motion {
+            background-color: #1e3a8a;
+            border-left-color: #fbbf24;
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
+        }
+
+        .motion-code-pill {
+            background-color: #0f172a;
+            color: #38bdf8;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.72rem;
+        }
+
+        .del-motion-btn {
+            background: transparent;
+            border: none;
+            color: #f87171;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.88rem;
+            padding: 0 4px;
+        }
+
+        /* ================= BOTTOM SECTION: Arduino IDE Plain Text Code Panel ================= */
+        #bottom-code-panel {
+            height: 40%;
+            background-color: #0b1120;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .code-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #1e293b;
+            padding: 6px 14px;
+            border-bottom: 1.5px solid #334155;
+            gap: 10px;
+        }
+
+        .code-tabs {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .code-tab-btn {
+            background-color: #334155;
+            color: #cbd5e1;
+            border: 1.5px solid #475569;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .code-tab-btn:hover { border-color: #60a5fa; color: white; }
+        .code-tab-btn.active {
+            background-color: #0284c7;
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+
+        .copy-code-btn {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: white;
+            border: 1.5px solid #4ade80;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+        .copy-code-btn:hover {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            transform: translateY(-1px);
+        }
+
+        /* 3-Column Plain Text Code Grid */
+        #code-columns-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1.25fr 1fr;
+            gap: 10px;
+            padding: 10px 14px;
+            overflow: hidden;
+        }
+
+        #code-columns-container.single-view {
+            grid-template-columns: 1fr;
+        }
+
+        .code-section-box {
+            background-color: #0f172a;
+            border: 1.5px solid #334155;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .code-section-header {
+            background-color: #1e293b;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #38bdf8;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .plain-code-view {
+            flex: 1;
+            margin: 0;
+            padding: 10px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: #e2e8f0;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            user-select: text;
+        }
+
+        /* Highlighted Motion Function Block when clicked */
+        .fn-block {
+            display: block;
+            padding: 5px 7px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .fn-block:hover {
+            background-color: rgba(56, 189, 248, 0.08);
+        }
+
+        .fn-block.highlighted-fn {
+            background-color: rgba(251, 191, 36, 0.16);
+            border-left: 4px solid #fbbf24;
+            font-size: 0.96rem;
+            color: #fef08a;
+            box-shadow: 0 0 12px rgba(251, 191, 36, 0.2);
+        }
+
+        .loop-call-line {
+            display: inline-block;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+
+        .loop-call-line.highlighted-loop {
+            background-color: rgba(251, 191, 36, 0.25);
+            color: #fde047;
+            font-weight: bold;
+            font-size: 0.94rem;
+        }
+
+        /* Pins & Animations */
+        .pin {
+            cursor: pointer;
+            transition: fill 0.15s, stroke 0.15s;
+        }
+        .pin:hover {
+            fill: #fbbf24 !important;
+            stroke: #ffffff !important;
+            stroke-width: 3px !important;
+        }
+        .pin.selected-pin {
+            fill: #48bb78 !important;
+            stroke: #ffffff !important;
+            stroke-width: 3.5px !important;
+        }
+
+        .wire {
+            fill: none;
+            stroke-width: 4.5;
+            stroke-linecap: round;
+            cursor: pointer;
+            transition: stroke-width 0.15s, filter 0.15s;
+        }
+        .wire:hover {
+            stroke-width: 7;
+            filter: drop-shadow(0 0 8px rgba(255,255,255,0.9));
+        }
+
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .test-wire-dashed {
+            fill: none;
+            stroke: #00ff44;
+            stroke-width: 5;
+            stroke-dasharray: 10, 6;
+            stroke-linecap: round;
+            pointer-events: none;
+            animation: dashFlow 0.7s linear infinite;
+        }
+        .test-wire-solid {
+            fill: none;
+            stroke: #00ff44;
+            stroke-width: 5.5;
+            stroke-linecap: round;
+            pointer-events: none;
+            filter: drop-shadow(0 0 6px #00ff44);
+        }
+
+        .draggable { cursor: grab; }
+        .draggable:active { cursor: grabbing; }
+
+        @keyframes pointerBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .pointer-bounce {
+            animation: pointerBounce 0.8s infinite ease-in-out;
+        }
+
+        @keyframes ledPulseGreen {
+            0% { opacity: 0.9; }
+            50% { opacity: 1; }
+            100% { opacity: 0.9; }
+        }
+        .led-on {
+            fill: #00ff44 !important;
+            stroke: #ffffff !important;
+            stroke-width: 2px !important;
+            filter: url(#led-glow-green);
+            animation: ledPulseGreen 1s infinite;
+        }
+
+        /* Digital Pin Picker Popup Box */
+        #pin-picker-box {
+            position: absolute;
+            background-color: #0f172a;
+            border: 2.5px solid #fbbf24;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+            z-index: 30;
+            width: 230px;
+        }
+
+        #pin-picker-box h4 {
+            margin: 0 0 8px 0;
+            font-size: 0.9rem;
+            color: #fbbf24;
+            text-align: center;
+        }
+
+        .pin-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .pin-choice-btn {
+            background-color: #334155;
+            color: white;
+            border: 1px solid #64748b;
+            border-radius: 5px;
+            padding: 6px 3px;
+            font-size: 0.82rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .pin-choice-btn:hover:not(:disabled) {
+            background-color: #3b82f6;
+            border-color: #ffffff;
+        }
+
+        .pin-choice-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 280px;
+            background-color: #dc2626;
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px 20px;
+            position: fixed;
+            z-index: 1000;
+            left: 55%;
+            top: 16px;
+            transform: translateX(-50%);
+            font-size: 0.98rem;
+            font-weight: bold;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: opacity 0.25s, top 0.25s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            top: 26px;
+        }
+        #toast.success {
+            background-color: #16a34a;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Notification</div>
+
+    <!-- Left Sidebar -->
+    <div id="sidebar">
+        <h2>Microcontroller</h2>
+        <button class="mcu-btn active" onclick="switchMCU('uno', this)">Arduino UNO</button>
+        <button class="mcu-btn" onclick="switchMCU('nano', this)">Arduino Nano</button>
+        <button class="mcu-btn" onclick="switchMCU('esp', this)">ESP8266 NodeMCU</button>
+        
+        <div class="control-row">
+            <button id="voice-toggle" class="action-btn voice-btn" onclick="toggleVoice()">🔊 Voice: ON</button>
+            <button class="action-btn clear-btn" onclick="resetLab()">🔄 Reset Lab</button>
+        </div>
+
+        <div class="control-row">
+            <button id="prev-step-btn" class="action-btn nav-btn" onclick="stepBackward()">◀ Prev Step</button>
+            <button id="next-step-btn" class="action-btn nav-btn" onclick="stepForward()">Next Step ▶</button>
+        </div>
+
+        <!-- Guided Steps Panel -->
+        <div class="steps-box">
+            <h3>
+                <span>Mission Steps</span>
+                <button class="repeat-btn" onclick="speakCurrentStep()">🔊 Repeat</button>
+            </h3>
+            
+            <div id="step-1" class="step-item active-step">
+                <span class="step-icon" id="step-1-icon">1</span>
+                <div><strong>Outer Batteries:</strong> Insert left & right (<span id="outer-batt-count">0/2</span>).</div>
+            </div>
+
+            <div id="step-2" class="step-item">
+                <span class="step-icon" id="step-2-icon">2</span>
+                <div><strong>Positive Wire:</strong> Holder <b>(+)</b> to Driver <b>12V</b>.</div>
+            </div>
+
+            <div id="step-3" class="step-item">
+                <span class="step-icon" id="step-3-icon">3</span>
+                <div><strong>Ground Wire:</strong> Holder <b>(-)</b> to Driver <b>GND</b>.</div>
+            </div>
+
+            <div id="step-4" class="step-item">
+                <span class="step-icon" id="step-4-icon">4</span>
+                <div><strong>Middle Battery:</strong> Flip & insert in center slot.</div>
+            </div>
+
+            <div id="step-5" class="step-item">
+                <span class="step-icon" id="step-5-icon">5</span>
+                <div><strong>Right Motor:</strong> Wire to <b>OUT3</b> & <b>OUT4</b> (<span id="rmotor-wire-count">0/2</span>).</div>
+            </div>
+
+            <div id="step-6" class="step-item">
+                <span class="step-icon" id="step-6-icon">6</span>
+                <div><strong>Right Forward:</strong> Connect <b>5V</b> test wire to <b>IN4</b>.</div>
+            </div>
+
+            <div id="step-7" class="step-item">
+                <span class="step-icon" id="step-7-icon">7</span>
+                <div><strong>Right Reverse:</strong> Connect <b>5V</b> test wire to <b>IN3</b>.</div>
+            </div>
+
+            <div id="step-8" class="step-item">
+                <span class="step-icon" id="step-8-icon">8</span>
+                <div><strong>Left Motor:</strong> Wire to <b>OUT1</b> & <b>OUT2</b> (<span id="lmotor-wire-count">0/2</span>).</div>
+            </div>
+
+            <div id="step-9" class="step-item">
+                <span class="step-icon" id="step-9-icon">9</span>
+                <div><strong>Left Forward:</strong> Connect <b>5V</b> test wire to <b>IN2</b>.</div>
+            </div>
+
+            <div id="step-10" class="step-item">
+                <span class="step-icon" id="step-10-icon">10</span>
+                <div><strong>Left Reverse:</strong> Connect <b>5V</b> test wire to <b>IN1</b>.</div>
+            </div>
+
+            <div id="step-11" class="step-item">
+                <span class="step-icon" id="step-11-icon">11</span>
+                <div><strong>MCU VIN:</strong> Connect Driver <b>5V</b> to MCU <b>VIN</b>.</div>
+            </div>
+
+            <div id="step-12" class="step-item">
+                <span class="step-icon" id="step-12-icon">12</span>
+                <div><strong>Common GND:</strong> Click Driver <b>GND</b> with screwdriver, then wire to MCU <b>GND</b>.</div>
+            </div>
+
+            <div id="step-13" class="step-item">
+                <span class="step-icon" id="step-13-icon">13</span>
+                <div><strong>Assign Control Pins:</strong> Map <b>IN1..IN4</b> to digital pins (<span id="in-mapped-count">0/4</span>).</div>
+            </div>
+
+            <div id="step-14" class="step-item">
+                <span class="step-icon" id="step-14-icon">14</span>
+                <div><strong>Arduino Code:</strong> Set <b>H / L</b> & click <b>+ Add Motion</b> (<span id="motions-saved-count">0</span> saved).</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Right Area -->
+    <div id="main-area">
+        <!-- Top Split: Components Left + Programming Table Top-Right -->
+        <div id="top-split">
+            <!-- Top-Left Electronics Canvas -->
+            <div id="workspace">
+                <svg id="canvas" viewBox="0 0 1120 740" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <filter id="drop-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="3" dy="6" stdDeviation="5" flood-opacity="0.55" />
+                        </filter>
+                        <filter id="led-glow-green" x="-150%" y="-150%" width="400%" height="400%">
+                            <feGaussianBlur stdDeviation="5" result="blur1" />
+                            <feGaussianBlur stdDeviation="12" result="blur2" />
+                            <feMerge>
+                                <feMergeNode in="blur2" />
+                                <feMergeNode in="blur1" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- ================= Left DC Motor ================= -->
+                    <g id="motor-left" transform="translate(310, 82)" filter="url(#drop-shadow)">
+                        <rect x="0" y="15" width="110" height="72" rx="10" fill="#ecc94b" stroke="#b7791f" stroke-width="2.5"/>
+                        <rect x="-34" y="24" width="34" height="54" rx="5" fill="#a0aec0" stroke="#4a5568" stroke-width="2.5"/>
+                        
+                        <g transform="translate(70, 51)">
+                            <g id="left-wheel-rotor">
+                                <circle cx="0" cy="0" r="26" fill="#1a202c" stroke="#edf2f7" stroke-width="3"/>
+                                <circle cx="0" cy="0" r="20" fill="#f7fafc" stroke="#718096" stroke-width="2"/>
+                                <polygon points="0,-20 -5,-11 5,-11" fill="#e53e3e"/>
+                                <line x1="-9" y1="-9" x2="9" y2="9" stroke="#2d3748" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="9" y1="-9" x2="-9" y2="9" stroke="#2d3748" stroke-width="4.5" stroke-linecap="round"/>
+                                <circle cx="0" cy="0" r="3" fill="#e53e3e"/>
+                            </g>
+
+                            <g id="left-dir-cw" style="display:none;">
+                                <path d="M -24 -22 A 34 34 0 0 1 24 -22" fill="none" stroke="#00ff44" stroke-width="4" stroke-linecap="round"/>
+                                <polygon points="30,-17 18,-26 21,-13" fill="#00ff44"/>
+                                <text x="0" y="-38" fill="#00ff44" font-size="12" font-weight="bold" text-anchor="middle">FORWARD ↻</text>
+                            </g>
+                            <g id="left-dir-ccw" style="display:none;">
+                                <path d="M 24 -22 A 34 34 0 0 0 -24 -22" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                                <polygon points="-30,-17 -18,-26 -21,-13" fill="#38bdf8"/>
+                                <text x="0" y="-38" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">↺ REVERSE</text>
+                            </g>
+                        </g>
+
+                        <text x="52" y="4" fill="#fbbf24" font-size="15" font-weight="bold" text-anchor="middle">Left Motor</text>
+                        
+                        <line x1="110" y1="33" x2="142" y2="33" stroke="#f56565" stroke-width="4"/>
+                        <circle class="pin" data-pin-id="m1-a" data-dir="right" data-label="Left Motor (+)" cx="142" cy="33" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <text x="122" y="24" fill="white" font-size="14" font-weight="bold">+</text>
+
+                        <line x1="110" y1="69" x2="142" y2="69" stroke="#718096" stroke-width="4"/>
+                        <circle class="pin" data-pin-id="m1-b" data-dir="right" data-label="Left Motor (-)" cx="142" cy="69" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <text x="122" y="88" fill="white" font-size="14" font-weight="bold">-</text>
+
+                        <!-- Tested Badge + Chosen Pins for Left Motor (IN3, IN4) -->
+                        <g id="left-motor-tested-badge" style="display:none;" transform="translate(-48, -75)">
+                            <rect x="0" y="0" width="215" height="60" rx="8" fill="#1c4532" stroke="#00ff44" stroke-width="2.5"/>
+                            <circle cx="19" cy="20" r="11" fill="#00ff44"/>
+                            <polyline points="13,20 18,25 26,15" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <text x="36" y="18" fill="#ffffff" font-size="12.5" font-weight="bold">Tested ✅</text>
+                            <text x="36" y="33" fill="#9ae6b4" font-size="10.5" font-weight="bold">Works in two directions</text>
+                            <text id="left-motor-pins-tag" x="107" y="51" fill="#fbbf24" font-size="11.5" font-weight="bold" text-anchor="middle"></text>
+                        </g>
+                    </g>
+
+                    <!-- ================= L298N Motor Driver ================= -->
+                    <g id="motor-driver" transform="translate(510, 75)" filter="url(#drop-shadow)">
+                        <rect x="0" y="0" width="290" height="190" rx="12" fill="#c53030" stroke="#9b2c2c" stroke-width="2"/>
+                        
+                        <!-- Heat Sink -->
+                        <rect x="70" y="-16" width="150" height="46" rx="4" fill="#1a202c"/>
+                        <rect x="80" y="-28" width="14" height="14" fill="#1a202c"/>
+                        <rect x="117" y="-28" width="14" height="14" fill="#1a202c"/>
+                        <rect x="155" y="-28" width="14" height="14" fill="#1a202c"/>
+                        <rect x="193" y="-28" width="14" height="14" fill="#1a202c"/>
+                        
+                        <!-- L298N IC -->
+                        <rect x="113" y="40" width="64" height="40" rx="4" fill="#111827"/>
+                        <text x="145" y="65" fill="white" font-size="14" font-weight="bold" text-anchor="middle">L298N</text>
+
+                        <!-- Bright Green Power LED -->
+                        <rect x="109" y="88" width="72" height="28" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                        <circle id="driver-pwr-led" cx="127" cy="102" r="8.5" fill="#14331d" stroke="#000" stroke-width="1.5"/>
+                        <text x="158" y="107" fill="#f8fafc" font-size="11.5" font-weight="bold" text-anchor="middle">PWR</text>
+
+                        <!-- Left Motor Pins (OUT1, OUT2) -->
+                        <rect x="10" y="40" width="36" height="80" fill="#2b6cb0" rx="5"/>
+                        <circle class="pin" data-pin-id="drv-out1" data-dir="left" data-label="Driver Output 1 (OUT1)" cx="28" cy="59" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <circle class="pin" data-pin-id="drv-out2" data-dir="left" data-label="Driver Output 2 (OUT2)" cx="28" cy="101" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <text x="52" y="64" fill="white" font-size="13.5" font-weight="bold">OUT1</text>
+                        <text x="52" y="106" fill="white" font-size="13.5" font-weight="bold">OUT2</text>
+
+                        <!-- Right Motor Pins (OUT3, OUT4) -->
+                        <rect x="244" y="40" width="36" height="80" fill="#2b6cb0" rx="5"/>
+                        <circle class="pin" data-pin-id="drv-out3" data-dir="right" data-label="Driver Output 3 (OUT3)" cx="262" cy="59" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <circle class="pin" data-pin-id="drv-out4" data-dir="right" data-label="Driver Output 4 (OUT4)" cx="262" cy="101" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <text x="238" y="64" fill="white" font-size="13.5" font-weight="bold" text-anchor="end">OUT3</text>
+                        <text x="238" y="106" fill="white" font-size="13.5" font-weight="bold" text-anchor="end">OUT4</text>
+
+                        <!-- Power Pins: 12V, GND, 5V -->
+                        <rect x="22" y="150" width="112" height="33" fill="#2b6cb0" rx="5"/>
+                        <circle class="pin" data-pin-id="drv-12v" data-dir="down" data-label="Driver 12V Power Input" cx="42" cy="166.5" r="7.5" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <circle class="pin" data-pin-id="drv-gnd" data-dir="down" data-label="Driver Ground (GND)" cx="78" cy="166.5" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <circle class="pin" data-pin-id="drv-5v" data-dir="down" data-label="Driver 5V Output" cx="114" cy="166.5" r="7.5" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <text x="42" y="143" fill="white" font-size="13" font-weight="bold" text-anchor="middle">12V</text>
+                        <text x="78" y="143" fill="white" font-size="13" font-weight="bold" text-anchor="middle">GND</text>
+                        <text x="114" y="143" fill="white" font-size="13" font-weight="bold" text-anchor="middle">5V</text>
+
+                        <!-- Control Pins: IN1, IN2, IN3, IN4 -->
+                        <rect x="148" y="150" width="120" height="33" fill="#111827" rx="4"/>
+                        <circle class="pin" data-pin-id="drv-in1" data-dir="down" data-label="Driver Input 1 (IN1)" cx="166" cy="166.5" r="7" fill="#a0aec0" stroke="#000" stroke-width="1.5"/>
+                        <circle class="pin" data-pin-id="drv-in2" data-dir="down" data-label="Driver Input 2 (IN2)" cx="194" cy="166.5" r="7" fill="#a0aec0" stroke="#000" stroke-width="1.5"/>
+                        <circle class="pin" data-pin-id="drv-in3" data-dir="down" data-label="Driver Input 3 (IN3)" cx="222" cy="166.5" r="7" fill="#a0aec0" stroke="#000" stroke-width="1.5"/>
+                        <circle class="pin" data-pin-id="drv-in4" data-dir="down" data-label="Driver Input 4 (IN4)" cx="250" cy="166.5" r="7" fill="#a0aec0" stroke="#000" stroke-width="1.5"/>
+                        <text x="166" y="143" fill="white" font-size="12.5" font-weight="bold" text-anchor="middle">IN1</text>
+                        <text x="194" y="143" fill="white" font-size="12.5" font-weight="bold" text-anchor="middle">IN2</text>
+                        <text x="222" y="143" fill="white" font-size="12.5" font-weight="bold" text-anchor="middle">IN3</text>
+                        <text x="250" y="143" fill="white" font-size="12.5" font-weight="bold" text-anchor="middle">IN4</text>
+                    </g>
+
+                    <!-- ================= Right DC Motor ================= -->
+                    <g id="motor-right" transform="translate(900, 82)" filter="url(#drop-shadow)">
+                        <line x1="-32" y1="33" x2="0" y2="33" stroke="#f56565" stroke-width="4"/>
+                        <circle class="pin" data-pin-id="m2-a" data-dir="left" data-label="Right Motor (+)" cx="-32" cy="33" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <text x="-17" y="24" fill="white" font-size="14" font-weight="bold">+</text>
+
+                        <line x1="-32" y1="69" x2="0" y2="69" stroke="#718096" stroke-width="4"/>
+                        <circle class="pin" data-pin-id="m2-b" data-dir="left" data-label="Right Motor (-)" cx="-32" cy="69" r="8" fill="#cbd5e0" stroke="#1a202c" stroke-width="2"/>
+                        <text x="-17" y="88" fill="white" font-size="14" font-weight="bold">-</text>
+
+                        <rect x="0" y="15" width="110" height="72" rx="10" fill="#ecc94b" stroke="#b7791f" stroke-width="2.5"/>
+                        <rect x="110" y="24" width="34" height="54" rx="5" fill="#a0aec0" stroke="#4a5568" stroke-width="2.5"/>
+                        
+                        <g transform="translate(40, 51)">
+                            <g id="right-wheel-rotor">
+                                <circle cx="0" cy="0" r="26" fill="#1a202c" stroke="#edf2f7" stroke-width="3"/>
+                                <circle cx="0" cy="0" r="20" fill="#f7fafc" stroke="#718096" stroke-width="2"/>
+                                <polygon points="0,-20 -5,-11 5,-11" fill="#e53e3e"/>
+                                <line x1="-9" y1="-9" x2="9" y2="9" stroke="#2d3748" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="9" y1="-9" x2="-9" y2="9" stroke="#2d3748" stroke-width="4.5" stroke-linecap="round"/>
+                                <circle cx="0" cy="0" r="3" fill="#e53e3e"/>
+                            </g>
+
+                            <g id="right-dir-cw" style="display:none;">
+                                <path d="M -24 -22 A 34 34 0 0 1 24 -22" fill="none" stroke="#00ff44" stroke-width="4" stroke-linecap="round"/>
+                                <polygon points="30,-17 18,-26 21,-13" fill="#00ff44"/>
+                                <text x="0" y="-38" fill="#00ff44" font-size="12" font-weight="bold" text-anchor="middle">FORWARD ↻</text>
+                            </g>
+                            <g id="right-dir-ccw" style="display:none;">
+                                <path d="M 24 -22 A 34 34 0 0 0 -24 -22" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                                <polygon points="-30,-17 -18,-26 -21,-13" fill="#38bdf8"/>
+                                <text x="0" y="-38" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">↺ REVERSE</text>
+                            </g>
+                        </g>
+
+                        <text x="58" y="4" fill="#fbbf24" font-size="15" font-weight="bold" text-anchor="middle">Right Motor</text>
+
+                        <!-- Tested Badge + Chosen Pins for Right Motor (IN1, IN2) -->
+                        <g id="right-motor-tested-badge" style="display:none;" transform="translate(-35, -75)">
+                            <rect x="0" y="0" width="215" height="60" rx="8" fill="#1c4532" stroke="#00ff44" stroke-width="2.5"/>
+                            <circle cx="19" cy="20" r="11" fill="#00ff44"/>
+                            <polyline points="13,20 18,25 26,15" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <text x="36" y="18" fill="#ffffff" font-size="12.5" font-weight="bold">Tested ✅</text>
+                            <text x="36" y="33" fill="#9ae6b4" font-size="10.5" font-weight="bold">Works in two directions</text>
+                            <text id="right-motor-pins-tag" x="107" y="51" fill="#fbbf24" font-size="11.5" font-weight="bold" text-anchor="middle"></text>
+                        </g>
+                    </g>
+
+                    <!-- ================= Battery Holder ================= -->
+                    <g id="battery-holder-group" transform="translate(30, 85)" filter="url(#drop-shadow)">
+                        <rect x="0" y="0" width="230" height="275" rx="16" fill="#111827" stroke="#374151" stroke-width="3.5"/>
+                        <text x="115" y="21" fill="#9ca3af" font-size="13" font-weight="bold" text-anchor="middle">BATTERY HOLDER ()</text>
+
+                        <line x1="230" y1="70" x2="272" y2="70" stroke="#f56565" stroke-width="5"/>
+                        <circle class="pin" data-pin-id="batt-pos" data-dir="right" data-label="Battery Holder Positive (+)" cx="272" cy="70" r="8" fill="#f56565" stroke="#ffffff" stroke-width="2"/>
+                        <text x="246" y="58" fill="#f56565" font-size="20" font-weight="bold">+</text>
+
+                        <line x1="230" y1="205" x2="272" y2="205" stroke="#a0aec0" stroke-width="5"/>
+                        <circle class="pin" data-pin-id="batt-neg" data-dir="right" data-label="Battery Holder Negative (-)" cx="272" cy="205" r="8" fill="#718096" stroke="#ffffff" stroke-width="2"/>
+                        <text x="246" y="193" fill="#cbd5e0" font-size="20" font-weight="bold">-</text>
+
+                        <rect class="battery-slot" x="22" y="30" width="46" height="224" rx="6" fill="#1f2937" stroke="#000" stroke-width="2"/>
+                        <polyline points="28,243 34,230 40,248 46,230 52,248 58,236 64,243" stroke="white" stroke-width="2.5" fill="none"/>
+
+                        <rect class="battery-slot" x="92" y="30" width="46" height="224" rx="6" fill="#1f2937" stroke="#000" stroke-width="2"/>
+                        <polyline points="98,42 104,54 110,36 116,54 122,36 128,48 134,42" stroke="white" stroke-width="2.5" fill="none"/>
+
+                        <rect class="battery-slot" x="162" y="30" width="46" height="224" rx="6" fill="#1f2937" stroke="#000" stroke-width="2"/>
+                        <polyline points="168,243 174,230 180,248 186,230 192,248 198,236 204,243" stroke="white" stroke-width="2.5" fill="none"/>
+                    </g>
+
+                    <!-- ================= Batteries Layer ================= -->
+                    <g id="batteries-layer"></g>
+
+                    <!-- ================= Microcontrollers ================= -->
+                    <g id="mcu-container" transform="translate(425, 355)" filter="url(#drop-shadow)">
+                        
+                        <!-- ======= Arduino Uno ======= -->
+                        <g id="mcu-uno" data-mcu="uno">
+                            <rect x="0" y="0" width="470" height="315" rx="14" fill="#005C97" stroke="#004470" stroke-width="3"/>
+                            <rect x="-14" y="28" width="28" height="62" fill="#cbd5e0" rx="4"/>
+                            <rect x="-14" y="210" width="28" height="62" fill="#1a202c" rx="4"/>
+                            <text x="235" y="168" fill="white" font-size="34" font-weight="bold" text-anchor="middle">Arduino UNO</text>
+
+                            <rect x="32" y="142" width="56" height="25" rx="5" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+                            <circle id="uno-on-led" cx="45" cy="154.5" r="6" fill="#14331d"/>
+                            <text x="68" y="159" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle">ON</text>
+
+                            <!-- Digital Pins -->
+                            <rect x="92" y="10" width="358" height="34" fill="#111827" rx="4"/>
+                            <text x="270" y="72" fill="white" font-size="15" font-weight="bold" text-anchor="middle">DIGITAL (PWM~)</text>
+                            <g transform="translate(108, 27)">
+                                <circle class="pin" data-pin-id="uno-d13" data-dir="up" data-label="Arduino Uno - D13" cx="0" cy="0" r="6.8" fill="#a0aec0"/><text x="0" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">13</text>
+                                <circle class="pin" data-pin-id="uno-d12" data-dir="up" data-label="Arduino Uno - D12" cx="22.5" cy="0" r="6.8" fill="#a0aec0"/><text x="22.5" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">12</text>
+                                <circle class="pin" data-pin-id="uno-d11" data-dir="up" data-label="Arduino Uno - D11 (~)" cx="45" cy="0" r="6.8" fill="#a0aec0"/><text x="45" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">11</text>
+                                <circle class="pin" data-pin-id="uno-d10" data-dir="up" data-label="Arduino Uno - D10 (~)" cx="67.5" cy="0" r="6.8" fill="#a0aec0"/><text x="67.5" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">10</text>
+                                <circle class="pin" data-pin-id="uno-d9" data-dir="up" data-label="Arduino Uno - D9 (~)" cx="90" cy="0" r="6.8" fill="#a0aec0"/><text x="90" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">9</text>
+                                <circle class="pin" data-pin-id="uno-d8" data-dir="up" data-label="Arduino Uno - D8" cx="112.5" cy="0" r="6.8" fill="#a0aec0"/><text x="112.5" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">8</text>
+                                <circle class="pin" data-pin-id="uno-d7" data-dir="up" data-label="Arduino Uno - D7" cx="145" cy="0" r="6.8" fill="#a0aec0"/><text x="145" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">7</text>
+                                <circle class="pin" data-pin-id="uno-d6" data-dir="up" data-label="Arduino Uno - D6 (~)" cx="167.5" cy="0" r="6.8" fill="#a0aec0"/><text x="167.5" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">6</text>
+                                <circle class="pin" data-pin-id="uno-d5" data-dir="up" data-label="Arduino Uno - D5 (~)" cx="190" cy="0" r="6.8" fill="#a0aec0"/><text x="190" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">5</text>
+                                <circle class="pin" data-pin-id="uno-d4" data-dir="up" data-label="Arduino Uno - D4" cx="212.5" cy="0" r="6.8" fill="#a0aec0"/><text x="212.5" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">4</text>
+                                <circle class="pin" data-pin-id="uno-d3" data-dir="up" data-label="Arduino Uno - D3 (~)" cx="235" cy="0" r="6.8" fill="#a0aec0"/><text x="235" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">3</text>
+                                <circle class="pin" data-pin-id="uno-d2" data-dir="up" data-label="Arduino Uno - D2" cx="257.5" cy="0" r="6.8" fill="#a0aec0"/><text x="257.5" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">2</text>
+                                <circle class="pin" data-pin-id="uno-d1" data-dir="up" data-label="Arduino Uno - D1 (TX)" cx="280" cy="0" r="6.8" fill="#a0aec0"/><text x="280" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">1</text>
+                                <circle class="pin" data-pin-id="uno-d0" data-dir="up" data-label="Arduino Uno - D0 (RX)" cx="302.5" cy="0" r="6.8" fill="#a0aec0"/><text x="302.5" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">0</text>
+                                <circle class="pin" data-pin-id="uno-gnd-top" data-dir="up" data-label="Arduino Uno - GND" cx="325" cy="0" r="6.8" fill="#4a5568" stroke="#fff"/><text x="325" y="23" fill="white" font-size="11.5" font-weight="bold" text-anchor="middle">G</text>
+                            </g>
+
+                            <!-- Power & Analog Pins -->
+                            <rect x="92" y="270" width="172" height="34" fill="#111827" rx="4"/>
+                            <text x="178" y="258" fill="white" font-size="14" font-weight="bold" text-anchor="middle">POWER</text>
+                            <g transform="translate(108, 287)">
+                                <circle class="pin" data-pin-id="uno-ioref" data-dir="down" data-label="Arduino Uno - IOREF" cx="0" cy="0" r="6.8" fill="#a0aec0"/><text x="0" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">IOR</text>
+                                <circle class="pin" data-pin-id="uno-rst" data-dir="down" data-label="Arduino Uno - RESET" cx="22.5" cy="0" r="6.8" fill="#a0aec0"/><text x="22.5" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">RST</text>
+                                <circle class="pin" data-pin-id="uno-3v3" data-dir="down" data-label="Arduino Uno - 3.3V" cx="45" cy="0" r="6.8" fill="#a0aec0"/><text x="45" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">3V3</text>
+                                <circle class="pin" data-pin-id="uno-5v" data-dir="down" data-label="Arduino Uno - 5V" cx="67.5" cy="0" r="6.8" fill="#f56565" stroke="#fff"/><text x="67.5" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">5V</text>
+                                <circle class="pin" data-pin-id="uno-gnd1" data-dir="down" data-label="Arduino Uno - GND" cx="90" cy="0" r="6.8" fill="#4a5568" stroke="#fff"/><text x="90" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">GND</text>
+                                <circle class="pin" data-pin-id="uno-gnd2" data-dir="down" data-label="Arduino Uno - GND" cx="112.5" cy="0" r="6.8" fill="#4a5568" stroke="#fff"/><text x="112.5" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">GND</text>
+                                <circle class="pin" data-pin-id="uno-vin" data-dir="down" data-label="Arduino Uno - VIN" cx="135" cy="0" r="6.8" fill="#f56565" stroke="#fff"/><text x="135" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">Vin</text>
+                            </g>
+
+                            <rect x="285" y="270" width="148" height="34" fill="#111827" rx="4"/>
+                            <text x="358" y="258" fill="white" font-size="14" font-weight="bold" text-anchor="middle">ANALOG IN</text>
+                            <g transform="translate(302, 287)">
+                                <circle class="pin" data-pin-id="uno-a0" data-dir="down" data-label="Arduino Uno - A0" cx="0" cy="0" r="6.8" fill="#a0aec0"/><text x="0" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">A0</text>
+                                <circle class="pin" data-pin-id="uno-a1" data-dir="down" data-label="Arduino Uno - A1" cx="22.5" cy="0" r="6.8" fill="#a0aec0"/><text x="22.5" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">A1</text>
+                                <circle class="pin" data-pin-id="uno-a2" data-dir="down" data-label="Arduino Uno - A2" cx="45" cy="0" r="6.8" fill="#a0aec0"/><text x="45" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">A2</text>
+                                <circle class="pin" data-pin-id="uno-a3" data-dir="down" data-label="Arduino Uno - A3" cx="67.5" cy="0" r="6.8" fill="#a0aec0"/><text x="67.5" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">A3</text>
+                                <circle class="pin" data-pin-id="uno-a4" data-dir="down" data-label="Arduino Uno - A4" cx="90" cy="0" r="6.8" fill="#a0aec0"/><text x="90" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">A4</text>
+                                <circle class="pin" data-pin-id="uno-a5" data-dir="down" data-label="Arduino Uno - A5" cx="112.5" cy="0" r="6.8" fill="#a0aec0"/><text x="112.5" y="-15" fill="white" font-size="10.5" font-weight="bold" text-anchor="middle">A5</text>
+                            </g>
+                        </g>
+
+                        <!-- ======= Arduino Nano ======= -->
+                        <g id="mcu-nano" data-mcu="nano" style="display:none;" transform="translate(135, -35)">
+                            <rect x="0" y="0" width="200" height="390" rx="12" fill="#005C97" stroke="#004470" stroke-width="3"/>
+                            <rect x="70" y="-12" width="60" height="24" fill="#cbd5e0" rx="4"/>
+                            <text x="100" y="195" fill="white" font-size="20" font-weight="bold" text-anchor="middle" transform="rotate(-90 100 195)">Arduino NANO</text>
+                            
+                            <circle id="nano-on-led" cx="100" cy="30" r="6" fill="#14331d" stroke="#000"/>
+
+                            <g transform="translate(16, 26)">
+                                <circle class="pin" data-pin-id="nano-d13" data-dir="left" data-label="Nano - D13" cx="0" cy="0" r="6.5" fill="#a0aec0"/><text x="18" y="4" fill="white" font-size="12" font-weight="bold">D13</text>
+                                <circle class="pin" data-pin-id="nano-3v3" data-dir="left" data-label="Nano - 3V3" cx="0" cy="24" r="6.5" fill="#a0aec0"/><text x="18" y="28" fill="white" font-size="12" font-weight="bold">3V3</text>
+                                <circle class="pin" data-pin-id="nano-ref" data-dir="left" data-label="Nano - REF" cx="0" cy="48" r="6.5" fill="#a0aec0"/><text x="18" y="52" fill="white" font-size="12" font-weight="bold">REF</text>
+                                <circle class="pin" data-pin-id="nano-a0" data-dir="left" data-label="Nano - A0" cx="0" cy="72" r="6.5" fill="#a0aec0"/><text x="18" y="76" fill="white" font-size="12" font-weight="bold">A0</text>
+                                <circle class="pin" data-pin-id="nano-a1" data-dir="left" data-label="Nano - A1" cx="0" cy="96" r="6.5" fill="#a0aec0"/><text x="18" y="100" fill="white" font-size="12" font-weight="bold">A1</text>
+                                <circle class="pin" data-pin-id="nano-a2" data-dir="left" data-label="Nano - A2" cx="0" cy="120" r="6.5" fill="#a0aec0"/><text x="18" y="124" fill="white" font-size="12" font-weight="bold">A2</text>
+                                <circle class="pin" data-pin-id="nano-a3" data-dir="left" data-label="Nano - A3" cx="0" cy="144" r="6.5" fill="#a0aec0"/><text x="18" y="148" fill="white" font-size="12" font-weight="bold">A3</text>
+                                <circle class="pin" data-pin-id="nano-a4" data-dir="left" data-label="Nano - A4" cx="0" cy="168" r="6.5" fill="#a0aec0"/><text x="18" y="172" fill="white" font-size="12" font-weight="bold">A4</text>
+                                <circle class="pin" data-pin-id="nano-a5" data-dir="left" data-label="Nano - A5" cx="0" cy="192" r="6.5" fill="#a0aec0"/><text x="18" y="196" fill="white" font-size="12" font-weight="bold">A5</text>
+                                <circle class="pin" data-pin-id="nano-a6" data-dir="left" data-label="Nano - A6" cx="0" cy="216" r="6.5" fill="#a0aec0"/><text x="18" y="220" fill="white" font-size="12" font-weight="bold">A6</text>
+                                <circle class="pin" data-pin-id="nano-a7" data-dir="left" data-label="Nano - A7" cx="0" cy="240" r="6.5" fill="#a0aec0"/><text x="18" y="244" fill="white" font-size="12" font-weight="bold">A7</text>
+                                <circle class="pin" data-pin-id="nano-5v" data-dir="left" data-label="Nano - 5V" cx="0" cy="264" r="6.5" fill="#f56565" stroke="#fff"/><text x="18" y="268" fill="white" font-size="12" font-weight="bold">5V</text>
+                                <circle class="pin" data-pin-id="nano-rst1" data-dir="left" data-label="Nano - RST" cx="0" cy="288" r="6.5" fill="#a0aec0"/><text x="18" y="292" fill="white" font-size="12" font-weight="bold">RST</text>
+                                <circle class="pin" data-pin-id="nano-gnd1" data-dir="left" data-label="Nano - GND" cx="0" cy="312" r="6.5" fill="#4a5568" stroke="#fff"/><text x="18" y="316" fill="white" font-size="12" font-weight="bold">GND</text>
+                                <circle class="pin" data-pin-id="nano-vin" data-dir="left" data-label="Nano - VIN" cx="0" cy="336" r="6.5" fill="#f56565" stroke="#fff"/><text x="18" y="340" fill="white" font-size="12" font-weight="bold">Vin</text>
+                            </g>
+
+                            <g transform="translate(184, 26)">
+                                <circle class="pin" data-pin-id="nano-d12" data-dir="right" data-label="Nano - D12" cx="0" cy="0" r="6.5" fill="#a0aec0"/><text x="-18" y="4" fill="white" font-size="12" font-weight="bold" text-anchor="end">D12</text>
+                                <circle class="pin" data-pin-id="nano-d11" data-dir="right" data-label="Nano - D11" cx="0" cy="24" r="6.5" fill="#a0aec0"/><text x="-18" y="28" fill="white" font-size="12" font-weight="bold" text-anchor="end">D11</text>
+                                <circle class="pin" data-pin-id="nano-d10" data-dir="right" data-label="Nano - D10" cx="0" cy="48" r="6.5" fill="#a0aec0"/><text x="-18" y="52" fill="white" font-size="12" font-weight="bold" text-anchor="end">D10</text>
+                                <circle class="pin" data-pin-id="nano-d9" data-dir="right" data-label="Nano - D9" cx="0" cy="72" r="6.5" fill="#a0aec0"/><text x="-18" y="76" fill="white" font-size="12" font-weight="bold" text-anchor="end">D9</text>
+                                <circle class="pin" data-pin-id="nano-d8" data-dir="right" data-label="Nano - D8" cx="0" cy="96" r="6.5" fill="#a0aec0"/><text x="-18" y="100" fill="white" font-size="12" font-weight="bold" text-anchor="end">D8</text>
+                                <circle class="pin" data-pin-id="nano-d7" data-dir="right" data-label="Nano - D7" cx="0" cy="120" r="6.5" fill="#a0aec0"/><text x="-18" y="124" fill="white" font-size="12" font-weight="bold" text-anchor="end">D7</text>
+                                <circle class="pin" data-pin-id="nano-d6" data-dir="right" data-label="Nano - D6" cx="0" cy="144" r="6.5" fill="#a0aec0"/><text x="-18" y="148" fill="white" font-size="12" font-weight="bold" text-anchor="end">D6</text>
+                                <circle class="pin" data-pin-id="nano-d5" data-dir="right" data-label="Nano - D5" cx="0" cy="168" r="6.5" fill="#a0aec0"/><text x="-18" y="172" fill="white" font-size="12" font-weight="bold" text-anchor="end">D5</text>
+                                <circle class="pin" data-pin-id="nano-d4" data-dir="right" data-label="Nano - D4" cx="0" cy="192" r="6.5" fill="#a0aec0"/><text x="-18" y="196" fill="white" font-size="12" font-weight="bold" text-anchor="end">D4</text>
+                                <circle class="pin" data-pin-id="nano-d3" data-dir="right" data-label="Nano - D3" cx="0" cy="216" r="6.5" fill="#a0aec0"/><text x="-18" y="220" fill="white" font-size="12" font-weight="bold" text-anchor="end">D3</text>
+                                <circle class="pin" data-pin-id="nano-d2" data-dir="right" data-label="Nano - D2" cx="0" cy="240" r="6.5" fill="#a0aec0"/><text x="-18" y="244" fill="white" font-size="12" font-weight="bold" text-anchor="end">D2</text>
+                                <circle class="pin" data-pin-id="nano-gnd2" data-dir="right" data-label="Nano - GND" cx="0" cy="264" r="6.5" fill="#4a5568" stroke="#fff"/><text x="-18" y="268" fill="white" font-size="12" font-weight="bold" text-anchor="end">GND</text>
+                                <circle class="pin" data-pin-id="nano-rst2" data-dir="right" data-label="Nano - RST" cx="0" cy="288" r="6.5" fill="#a0aec0"/><text x="-18" y="292" fill="white" font-size="12" font-weight="bold" text-anchor="end">RST</text>
+                                <circle class="pin" data-pin-id="nano-rx0" data-dir="right" data-label="Nano - RX0" cx="0" cy="312" r="6.5" fill="#a0aec0"/><text x="-18" y="316" fill="white" font-size="12" font-weight="bold" text-anchor="end">RX0</text>
+                                <circle class="pin" data-pin-id="nano-tx1" data-dir="right" data-label="Nano - TX1" cx="0" cy="336" r="6.5" fill="#a0aec0"/><text x="-18" y="340" fill="white" font-size="12" font-weight="bold" text-anchor="end">TX1</text>
+                            </g>
+                        </g>
+
+                        <!-- ======= ESP8266 NodeMCU ======= -->
+                        <g id="mcu-esp" data-mcu="esp" style="display:none;" transform="translate(120, -35)">
+                            <rect x="0" y="0" width="230" height="390" rx="12" fill="#1a202c" stroke="#4a5568" stroke-width="3"/>
+                            <rect x="85" y="-12" width="60" height="24" fill="#cbd5e0" rx="4"/>
+                            <rect x="60" y="30" width="110" height="72" fill="#e2e8f0" rx="4"/>
+                            <path d="M 85 80 Q 115 58 145 80 M 100 92 Q 115 80 130 92" stroke="#718096" stroke-width="3" fill="none"/>
+                            <text x="115" y="230" fill="white" font-size="18" font-weight="bold" text-anchor="middle" transform="rotate(-90 115 230)">ESP8266 NodeMCU</text>
+                            
+                            <circle id="esp-on-led" cx="115" cy="120" r="6" fill="#14331d" stroke="#000"/>
+
+                            <g transform="translate(16, 26)">
+                                <circle class="pin" data-pin-id="esp-a0" data-dir="left" data-label="ESP8266 - A0" cx="0" cy="0" r="6.5" fill="#a0aec0"/><text x="18" y="4" fill="white" font-size="12" font-weight="bold">A0</text>
+                                <circle class="pin" data-pin-id="esp-rsv1" data-dir="left" data-label="ESP8266 - RSV" cx="0" cy="24" r="6.5" fill="#a0aec0"/><text x="18" y="28" fill="white" font-size="12" font-weight="bold">RSV</text>
+                                <circle class="pin" data-pin-id="esp-rsv2" data-dir="left" data-label="ESP8266 - RSV" cx="0" cy="48" r="6.5" fill="#a0aec0"/><text x="18" y="52" fill="white" font-size="12" font-weight="bold">RSV</text>
+                                <circle class="pin" data-pin-id="esp-sd3" data-dir="left" data-label="ESP8266 - SD3" cx="0" cy="72" r="6.5" fill="#a0aec0"/><text x="18" y="76" fill="white" font-size="12" font-weight="bold">SD3</text>
+                                <circle class="pin" data-pin-id="esp-sd2" data-dir="left" data-label="ESP8266 - SD2" cx="0" cy="96" r="6.5" fill="#a0aec0"/><text x="18" y="100" fill="white" font-size="12" font-weight="bold">SD2</text>
+                                <circle class="pin" data-pin-id="esp-sd1" data-dir="left" data-label="ESP8266 - SD1" cx="0" cy="120" r="6.5" fill="#a0aec0"/><text x="18" y="124" fill="white" font-size="12" font-weight="bold">SD1</text>
+                                <circle class="pin" data-pin-id="esp-cmd" data-dir="left" data-label="ESP8266 - CMD" cx="0" cy="144" r="6.5" fill="#a0aec0"/><text x="18" y="148" fill="white" font-size="12" font-weight="bold">CMD</text>
+                                <circle class="pin" data-pin-id="esp-sd0" data-dir="left" data-label="ESP8266 - SD0" cx="0" cy="168" r="6.5" fill="#a0aec0"/><text x="18" y="172" fill="white" font-size="12" font-weight="bold">SD0</text>
+                                <circle class="pin" data-pin-id="esp-clk" data-dir="left" data-label="ESP8266 - CLK" cx="0" cy="192" r="6.5" fill="#a0aec0"/><text x="18" y="196" fill="white" font-size="12" font-weight="bold">CLK</text>
+                                <circle class="pin" data-pin-id="esp-gnd1" data-dir="left" data-label="ESP8266 - GND" cx="0" cy="216" r="6.5" fill="#4a5568" stroke="#fff"/><text x="18" y="220" fill="white" font-size="12" font-weight="bold">GND</text>
+                                <circle class="pin" data-pin-id="esp-3v3-1" data-dir="left" data-label="ESP8266 - 3V3" cx="0" cy="240" r="6.5" fill="#a0aec0"/><text x="18" y="244" fill="white" font-size="12" font-weight="bold">3V3</text>
+                                <circle class="pin" data-pin-id="esp-en" data-dir="left" data-label="ESP8266 - EN" cx="0" cy="264" r="6.5" fill="#a0aec0"/><text x="18" y="268" fill="white" font-size="12" font-weight="bold">EN</text>
+                                <circle class="pin" data-pin-id="esp-rst" data-dir="left" data-label="ESP8266 - RST" cx="0" cy="288" r="6.5" fill="#a0aec0"/><text x="18" y="292" fill="white" font-size="12" font-weight="bold">RST</text>
+                                <circle class="pin" data-pin-id="esp-gnd2" data-dir="left" data-label="ESP8266 - GND" cx="0" cy="312" r="6.5" fill="#4a5568" stroke="#fff"/><text x="18" y="316" fill="white" font-size="12" font-weight="bold">GND</text>
+                                <circle class="pin" data-pin-id="esp-vin" data-dir="left" data-label="ESP8266 - VIN" cx="0" cy="336" r="6.5" fill="#f56565" stroke="#fff"/><text x="18" y="340" fill="white" font-size="12" font-weight="bold">VIN</text>
+                            </g>
+                            <g transform="translate(214, 26)">
+                                <circle class="pin" data-pin-id="esp-d0" data-dir="right" data-label="ESP8266 - D0" cx="0" cy="0" r="6.5" fill="#a0aec0"/><text x="-18" y="4" fill="white" font-size="12" font-weight="bold" text-anchor="end">D0</text>
+                                <circle class="pin" data-pin-id="esp-d1" data-dir="right" data-label="ESP8266 - D1" cx="0" cy="24" r="6.5" fill="#a0aec0"/><text x="-18" y="28" fill="white" font-size="12" font-weight="bold" text-anchor="end">D1</text>
+                                <circle class="pin" data-pin-id="esp-d2" data-dir="right" data-label="ESP8266 - D2" cx="0" cy="48" r="6.5" fill="#a0aec0"/><text x="-18" y="52" fill="white" font-size="12" font-weight="bold" text-anchor="end">D2</text>
+                                <circle class="pin" data-pin-id="esp-d3" data-dir="right" data-label="ESP8266 - D3" cx="0" cy="72" r="6.5" fill="#a0aec0"/><text x="-18" y="76" fill="white" font-size="12" font-weight="bold" text-anchor="end">D3</text>
+                                <circle class="pin" data-pin-id="esp-d4" data-dir="right" data-label="ESP8266 - D4" cx="0" cy="96" r="6.5" fill="#a0aec0"/><text x="-18" y="100" fill="white" font-size="12" font-weight="bold" text-anchor="end">D4</text>
+                                <circle class="pin" data-pin-id="esp-3v3-2" data-dir="right" data-label="ESP8266 - 3V3" cx="0" cy="120" r="6.5" fill="#a0aec0"/><text x="-18" y="124" fill="white" font-size="12" font-weight="bold" text-anchor="end">3V3</text>
+                                <circle class="pin" data-pin-id="esp-gnd3" data-dir="right" data-label="ESP8266 - GND" cx="0" cy="144" r="6.5" fill="#4a5568" stroke="#fff"/><text x="-18" y="148" fill="white" font-size="12" font-weight="bold" text-anchor="end">GND</text>
+                                <circle class="pin" data-pin-id="esp-d5" data-dir="right" data-label="ESP8266 - D5" cx="0" cy="168" r="6.5" fill="#a0aec0"/><text x="-18" y="172" fill="white" font-size="12" font-weight="bold" text-anchor="end">D5</text>
+                                <circle class="pin" data-pin-id="esp-d6" data-dir="right" data-label="ESP8266 - D6" cx="0" cy="192" r="6.5" fill="#a0aec0"/><text x="-18" y="196" fill="white" font-size="12" font-weight="bold" text-anchor="end">D6</text>
+                                <circle class="pin" data-pin-id="esp-d7" data-dir="right" data-label="ESP8266 - D7" cx="0" cy="216" r="6.5" fill="#a0aec0"/><text x="-18" y="220" fill="white" font-size="12" font-weight="bold" text-anchor="end">D7</text>
+                                <circle class="pin" data-pin-id="esp-d8" data-dir="right" data-label="ESP8266 - D8" cx="0" cy="240" r="6.5" fill="#a0aec0"/><text x="-18" y="244" fill="white" font-size="12" font-weight="bold" text-anchor="end">D8</text>
+                                <circle class="pin" data-pin-id="esp-rx" data-dir="right" data-label="ESP8266 - RX" cx="0" cy="264" r="6.5" fill="#a0aec0"/><text x="-18" y="268" fill="white" font-size="12" font-weight="bold" text-anchor="end">RX</text>
+                                <circle class="pin" data-pin-id="esp-tx" data-dir="right" data-label="ESP8266 - TX" cx="0" cy="288" r="6.5" fill="#a0aec0"/><text x="-18" y="292" fill="white" font-size="12" font-weight="bold" text-anchor="end">TX</text>
+                                <circle class="pin" data-pin-id="esp-gnd4" data-dir="right" data-label="ESP8266 - GND" cx="0" cy="312" r="6.5" fill="#4a5568" stroke="#fff"/><text x="-18" y="316" fill="white" font-size="12" font-weight="bold" text-anchor="end">GND</text>
+                                <circle class="pin" data-pin-id="esp-3v3-3" data-dir="right" data-label="ESP8266 - 3V3" cx="0" cy="336" r="6.5" fill="#a0aec0"/><text x="-18" y="340" fill="white" font-size="12" font-weight="bold" text-anchor="end">3V3</text>
+                            </g>
+                        </g>
+                    </g>
+
+                    <!-- ================= Wires Layer ================= -->
+                    <g id="wires-layer"></g>
+                    <path id="guided-test-wire" class="test-wire-dashed" style="display: none;"/>
+                    <path id="temp-wire" class="wire" stroke="#fbbf24" stroke-dasharray="8,8" style="pointer-events: none; display: none;"/>
+
+                    <!-- ================= Red Triangle Step Guide Arrow (Points Down) ================= -->
+                    <g id="step-pointer" style="pointer-events: none;" filter="url(#drop-shadow)">
+                        <g class="pointer-bounce">
+                            <polygon points="0,0 -18,-28 18,-28" fill="#ff1e1e" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+                        </g>
+                    </g>
+                </svg>
+
+                <!-- Digital Pin Selection Box -->
+                <div id="pin-picker-box" style="display: none;">
+                    <h4 id="picker-title">Select Digital Pin for IN1</h4>
+                    <div id="pin-picker-grid" class="pin-grid"></div>
+                </div>
+
+                <div id="statusbar">Step 1: Insert the left and right batteries first.</div>
+            </div>
+
+            <!-- Top-Right Programming Table & Robot Motion Builder -->
+            <div id="right-programming-pane">
+                <div id="right-pane-placeholder">
+                    <div style="font-size: 2rem; margin-bottom: 8px;">🔌</div>
+                    <strong>Pin Table & Motion Builder</strong>
+                    <p style="margin: 6px 0 0 0; font-size: 0.8rem;">Complete the power and motor wiring steps to power on the microcontroller and unlock the code generator.</p>
+                </div>
+
+                <div id="pin-mapping-card" style="display: none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th colspan="2" class="tbl-group-right">Right</th>
+                                <th colspan="2" class="tbl-group-left">Left</th>
+                            </tr>
+                            <tr>
+                                <th id="th-in1" class="tbl-subhead">IN1</th>
+                                <th id="th-in2" class="tbl-subhead">IN2</th>
+                                <th id="th-in3" class="tbl-subhead">IN3</th>
+                                <th id="th-in4" class="tbl-subhead">IN4</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td id="val-in1" class="tbl-val">—</td>
+                                <td id="val-in2" class="tbl-val">—</td>
+                                <td id="val-in3" class="tbl-val">—</td>
+                                <td id="val-in4" class="tbl-val">—</td>
+                            </tr>
+                            <tr id="hl-controls-row" style="display: none;">
+                                <td class="hl-cell">
+                                    <div class="hl-stack">
+                                        <button id="btn-in1-H" class="hl-btn" onclick="setLogicPin('in1', 'H')">H</button>
+                                        <button id="btn-in1-L" class="hl-btn active-l" onclick="setLogicPin('in1', 'L')">L</button>
+                                    </div>
+                                </td>
+                                <td class="hl-cell">
+                                    <div class="hl-stack">
+                                        <button id="btn-in2-H" class="hl-btn" onclick="setLogicPin('in2', 'H')">H</button>
+                                        <button id="btn-in2-L" class="hl-btn active-l" onclick="setLogicPin('in2', 'L')">L</button>
+                                    </div>
+                                </td>
+                                <td class="hl-cell">
+                                    <div class="hl-stack">
+                                        <button id="btn-in3-H" class="hl-btn" onclick="setLogicPin('in3', 'H')">H</button>
+                                        <button id="btn-in3-L" class="hl-btn active-l" onclick="setLogicPin('in3', 'L')">L</button>
+                                    </div>
+                                </td>
+                                <td class="hl-cell">
+                                    <div class="hl-stack">
+                                        <button id="btn-in4-H" class="hl-btn" onclick="setLogicPin('in4', 'H')">H</button>
+                                        <button id="btn-in4-L" class="hl-btn active-l" onclick="setLogicPin('in4', 'L')">L</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="motor-states-row" style="display: none;">
+                                <td colspan="2"><span id="right-state-badge" class="motor-state-badge state-stop">LL : Stop</span></td>
+                                <td colspan="2"><span id="left-state-badge" class="motor-state-badge state-stop">LL : Stop</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div id="motion-builder-area" style="display: none;">
+                        <div class="robot-preview-row">
+                            <svg id="robot-preview-svg" width="84" height="84" viewBox="0 0 100 100">
+                                <rect x="26" y="18" width="48" height="64" rx="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                                <polygon points="50,10 42,20 58,20" fill="#fbbf24"/>
+                                <rect x="12" y="32" width="12" height="36" rx="3" fill="#ecc94b" stroke="#000" stroke-width="1.5"/>
+                                <rect x="76" y="32" width="12" height="36" rx="3" fill="#ecc94b" stroke="#000" stroke-width="1.5"/>
+                                <g id="sim-left-arrow"></g>
+                                <g id="sim-right-arrow"></g>
+                                <g id="sim-robot-arrow"></g>
+                            </svg>
+
+                            <div class="motion-summary-box">
+                                <div id="deduced-motion-title" class="motion-title">Stop All (إيقاف للكل)</div>
+                                <div id="deduced-motion-desc" class="motion-sub">Right: LL | Left: LL</div>
+                            </div>
+                        </div>
+
+                        <button id="add-motion-btn" class="add-motion-btn" onclick="addCurrentMotion()">
+                            <span style="font-size:1.1rem;">➕</span> Add Motion
+                        </button>
+
+                        <div id="saved-motions-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Section: Plain Text Arduino IDE Code Generator (Hidden until MCU powers on) -->
+        <div id="bottom-code-panel">
+            <div class="code-toolbar">
+                <div class="code-tabs">
+                    <span style="font-weight:bold; color:#fbbf24; font-size:0.9rem; margin-right:6px;">💻 Arduino IDE Code:</span>
+                    <button class="code-tab-btn active" onclick="setCodeView('all', this)">All Sections (3)</button>
+                    <button class="code-tab-btn" onclick="setCodeView('setup', this)">1. Variables & setup()</button>
+                    <button class="code-tab-btn" onclick="setCodeView('functions', this)">2. Motion Functions</button>
+                    <button class="code-tab-btn" onclick="setCodeView('loop', this)">3. Test loop()</button>
+                </div>
+                <button class="copy-code-btn" onclick="copyFullArduinoCode()">📋 Copy Full Code</button>
+            </div>
+
+            <div id="code-columns-container">
+                <!-- Section 1: Variables & void setup() -->
+                <div id="sec-setup" class="code-section-box">
+                    <div class="code-section-header">
+                        <span>1. Variables & void setup()</span>
+                        <span id="code-mcu-badge" style="color:#fbbf24;">Arduino UNO</span>
+                    </div>
+                    <pre id="code-vars-setup" class="plain-code-view">// Select digital pins for IN1..IN4 to generate pin variables...</pre>
+                </div>
+
+                <!-- Section 2: Motion Functions -->
+                <div id="sec-functions" class="code-section-box">
+                    <div class="code-section-header">
+                        <span>2. Motion Functions (Click motion to highlight)</span>
+                        <span id="code-fn-count" style="color:#4ade80;">0 functions</span>
+                    </div>
+                    <div id="code-functions-list" class="plain-code-view">// Added motions will appear here as Arduino functions...</div>
+                </div>
+
+                <!-- Section 3: Test void loop() -->
+                <div id="sec-loop" class="code-section-box">
+                    <div class="code-section-header">
+                        <span>3. Test void loop() (2s each)</span>
+                        <span style="color:#94a3b8;">delay(2000)</span>
+                    </div>
+                    <div id="code-test-loop" class="plain-code-view">void loop() {
+  // Add motions to test sequentially
+}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= Sound Effects Engine =================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let motorOsc = null;
+        let motorSubOsc = null;
+        let motorGain = null;
+
+        function startMotorHum() {
+            if (motorOsc) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+
+            motorOsc = audioCtx.createOscillator();
+            motorSubOsc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            motorGain = audioCtx.createGain();
+
+            motorOsc.type = 'sawtooth';
+            motorOsc.frequency.setValueAtTime(115, now);
+
+            motorSubOsc.type = 'triangle';
+            motorSubOsc.frequency.setValueAtTime(230, now);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(340, now);
+
+            motorGain.gain.setValueAtTime(0.001, now);
+            motorGain.gain.linearRampToValueAtTime(0.11, now + 0.12);
+
+            motorOsc.connect(filter);
+            motorSubOsc.connect(filter);
+            filter.connect(motorGain);
+            motorGain.connect(audioCtx.destination);
+
+            motorOsc.start(now);
+            motorSubOsc.start(now);
+        }
+
+        function stopMotorHum() {
+            if (motorOsc) {
+                try {
+                    const now = audioCtx.currentTime;
+                    if (motorGain) motorGain.gain.setTargetAtTime(0.0001, now, 0.04);
+                    motorOsc.stop(now + 0.08);
+                    motorSubOsc.stop(now + 0.08);
+                } catch (e) {}
+                motorOsc = null;
+                motorSubOsc = null;
+                motorGain = null;
+            }
+        }
+
+        function playSFX(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'snap') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'flip') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            } else if (type === 'wire') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.28);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'poweron') {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    g.gain.setValueAtTime(0.22, now + idx * 0.08);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.start(now + idx * 0.08);
+                    o.stop(now + idx * 0.08 + 0.46);
+                });
+            }
+        }
+
+        // ================= Auto-Utterance Engine =================
+        let voiceEnabled = true;
+
+        function speak(text) {
+            if (!voiceEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 1.02;
+            utterance.pitch = 1.05;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function toggleVoice() {
+            voiceEnabled = !voiceEnabled;
+            const btn = document.getElementById('voice-toggle');
+            if (voiceEnabled) {
+                btn.innerText = '🔊 Voice: ON';
+                btn.classList.remove('muted');
+                speakCurrentStep();
+            } else {
+                window.speechSynthesis.cancel();
+                btn.innerText = '🔇 Voice: OFF';
+                btn.classList.add('muted');
+            }
+        }
+
+        // ================= State & Digital Pin Definitions =================
+        let currentStep = 1;
+        let driverPowered = false;
+
+        let rightForwardTested = false;
+        let rightReverseTested = false;
+        let leftForwardTested = false;
+        let leftReverseTested = false;
+
+        let activeMotorSpin = null;
+        let programmingSpin = { right: 0, left: 0 };
+        let rightWheelAngle = 0;
+        let leftWheelAngle = 0;
+        let spinTimeout = null;
+
+        let logicState = { in1: 'L', in2: 'L', in3: 'L', in4: 'L' };
+        let savedMotions = [];
+        let selectedMotionId = null;
+
+        const pinAssignments = {
+            uno:  { in1: null, in2: null, in3: null, in4: null },
+            nano: { in1: null, in2: null, in3: null, in4: null },
+            esp:  { in1: null, in2: null, in3: null, in4: null }
+        };
+
+        const mcuDigitalOptions = {
+            uno: [
+                { label: '2', codeVal: '2', pinId: 'uno-d2' }, { label: '3', codeVal: '3', pinId: 'uno-d3' },
+                { label: '4', codeVal: '4', pinId: 'uno-d4' }, { label: '5', codeVal: '5', pinId: 'uno-d5' },
+                { label: '6', codeVal: '6', pinId: 'uno-d6' }, { label: '7', codeVal: '7', pinId: 'uno-d7' },
+                { label: '8', codeVal: '8', pinId: 'uno-d8' }, { label: '9', codeVal: '9', pinId: 'uno-d9' },
+                { label: '10', codeVal: '10', pinId: 'uno-d10' }, { label: '11', codeVal: '11', pinId: 'uno-d11' },
+                { label: '12', codeVal: '12', pinId: 'uno-d12' }, { label: '13', codeVal: '13', pinId: 'uno-d13' }
+            ],
+            nano: [
+                { label: '2', codeVal: '2', pinId: 'nano-d2' }, { label: '3', codeVal: '3', pinId: 'nano-d3' },
+                { label: '4', codeVal: '4', pinId: 'nano-d4' }, { label: '5', codeVal: '5', pinId: 'nano-d5' },
+                { label: '6', codeVal: '6', pinId: 'nano-d6' }, { label: '7', codeVal: '7', pinId: 'nano-d7' },
+                { label: '8', codeVal: '8', pinId: 'nano-d8' }, { label: '9', codeVal: '9', pinId: 'nano-d9' },
+                { label: '10', codeVal: '10', pinId: 'nano-d10' }, { label: '11', codeVal: '11', pinId: 'nano-d11' },
+                { label: '12', codeVal: '12', pinId: 'nano-d12' }, { label: '13', codeVal: '13', pinId: 'nano-d13' }
+            ],
+            esp: [
+                { label: 'D0', codeVal: 'D0', pinId: 'esp-d0' }, { label: 'D1', codeVal: 'D1', pinId: 'esp-d1' },
+                { label: 'D2', codeVal: 'D2', pinId: 'esp-d2' }, { label: 'D3', codeVal: 'D3', pinId: 'esp-d3' },
+                { label: 'D4', codeVal: 'D4', pinId: 'esp-d4' }, { label: 'D5', codeVal: 'D5', pinId: 'esp-d5' },
+                { label: 'D6', codeVal: 'D6', pinId: 'esp-d6' }, { label: 'D7', codeVal: 'D7', pinId: 'esp-d7' },
+                { label: 'D8', codeVal: 'D8', pinId: 'esp-d8' }
+            ]
+        };
+
+        function animateWheels() {
+            if (activeMotorSpin) {
+                if (activeMotorSpin.side === 'right') {
+                    rightWheelAngle = (rightWheelAngle + activeMotorSpin.dir * 5) % 360;
+                    document.getElementById('right-wheel-rotor').setAttribute('transform', `rotate(${rightWheelAngle})`);
+                } else if (activeMotorSpin.side === 'left') {
+                    leftWheelAngle = (leftWheelAngle + activeMotorSpin.dir * 5) % 360;
+                    document.getElementById('left-wheel-rotor').setAttribute('transform', `rotate(${leftWheelAngle})`);
+                }
+            } else if (currentStep === 14 && (programmingSpin.right !== 0 || programmingSpin.left !== 0)) {
+                if (programmingSpin.right !== 0) {
+                    rightWheelAngle = (rightWheelAngle + programmingSpin.right * 4.5) % 360;
+                    document.getElementById('right-wheel-rotor').setAttribute('transform', `rotate(${rightWheelAngle})`);
+                }
+                if (programmingSpin.left !== 0) {
+                    leftWheelAngle = (leftWheelAngle + programmingSpin.left * 4.5) % 360;
+                    document.getElementById('left-wheel-rotor').setAttribute('transform', `rotate(${leftWheelAngle})`);
+                }
+            }
+            requestAnimationFrame(animateWheels);
+        }
+        requestAnimationFrame(animateWheels);
+
+        function getActiveMCUVinId() {
+            if (currentMCU === 'uno') return 'uno-vin';
+            if (currentMCU === 'nano') return 'nano-vin';
+            return 'esp-vin';
+        }
+
+        function getActiveMCUGndId() {
+            if (currentMCU === 'uno') return 'uno-gnd2';
+            if (currentMCU === 'nano') return 'nano-gnd1';
+            return 'esp-gnd2';
+        }
+
+        function getActiveMCUName() {
+            if (currentMCU === 'uno') return 'Arduino UNO';
+            if (currentMCU === 'nano') return 'Arduino Nano';
+            return 'ESP8266 NodeMCU';
+        }
+
+        function getNextUnassignedInKey() {
+            const map = pinAssignments[currentMCU];
+            for (const key of ['in1', 'in2', 'in3', 'in4']) {
+                if (!map[key]) return key;
+            }
+            return null;
+        }
+
+        const stepPrompts = {
+            1: "Step 1: Insert the left and right batteries.",
+            2: "Step 2: Connect plus to 12 volts.",
+            3: "Step 3: Connect minus to ground.",
+            4: "Step 4: Flip and insert the middle battery.",
+            5: "Step 5: Connect the right motor to OUT3 and OUT4.",
+            6: "Step 6: Connect the 5 volt test wire to IN4.",
+            7: "Step 7: Now connect the 5 volt test wire to IN3.",
+            8: "Step 8: Connect the left motor to OUT1 and OUT2.",
+            9: "Step 9: Connect the 5 volt test wire to IN2.",
+            10: "Step 10: Now connect the 5 volt test wire to IN1.",
+            11: () => `Step 11: Connect 5 volts to VIN on the ${getActiveMCUName()}.`,
+            12: () => `Step 12: Place the screwdriver tip on driver ground, click, and connect it to ground on the ${getActiveMCUName()}.`,
+            13: () => {
+                const nextIn = getNextUnassignedInKey();
+                return nextIn ? `Step 13: Choose a digital pin for ${nextIn.toUpperCase()}.` : "All control pins assigned!";
+            },
+            14: "Step 14: Select High or Low, click Add Motion, and copy your Arduino IDE code below."
+        };
+
+        function getStepPrompt(stepNum) {
+            const p = stepPrompts[stepNum];
+            return typeof p === 'function' ? p() : p;
+        }
+
+        function speakCurrentStep() {
+            speak(getStepPrompt(currentStep));
+        }
+
+        function getMotorWireCount(mPins, outPins) {
+            let connectedMPins = new Set();
+            let connectedOutPins = new Set();
+
+            wires.forEach(w => {
+                if (mPins.includes(w.fromPinId) && outPins.includes(w.toPinId)) {
+                    connectedMPins.add(w.fromPinId);
+                    connectedOutPins.add(w.toPinId);
+                } else if (mPins.includes(w.toPinId) && outPins.includes(w.fromPinId)) {
+                    connectedMPins.add(w.toPinId);
+                    connectedOutPins.add(w.fromPinId);
+                }
+            });
+            return Math.min(connectedMPins.size, connectedOutPins.size);
+        }
+
+        function updateCursorMode() {
+            const ws = document.getElementById('workspace');
+            if (currentStep === 12 && !activeStartPin) {
+                ws.classList.add('screwdriver-mode');
+            } else {
+                ws.classList.remove('screwdriver-mode');
+            }
+        }
+
+        function updateGuidedTestWire() {
+            const testWire = document.getElementById('guided-test-wire');
+            const p5v = getPinSVGCoords(document.querySelector('[data-pin-id="drv-5v"]'));
+
+            let targetPinId = null;
+            let isSolid = false;
+
+            if (currentStep === 6) {
+                targetPinId = 'drv-in4';
+                isSolid = (activeMotorSpin && activeMotorSpin.side === 'right' && activeMotorSpin.dir === 1);
+            } else if (currentStep === 7) {
+                targetPinId = 'drv-in3';
+                isSolid = (activeMotorSpin && activeMotorSpin.side === 'right' && activeMotorSpin.dir === -1);
+            } else if (currentStep === 9) {
+                targetPinId = 'drv-in2';
+                isSolid = (activeMotorSpin && activeMotorSpin.side === 'left' && activeMotorSpin.dir === 1);
+            } else if (currentStep === 10) {
+                targetPinId = 'drv-in1';
+                isSolid = (activeMotorSpin && activeMotorSpin.side === 'left' && activeMotorSpin.dir === -1);
+            } else if (currentStep === 11) {
+                targetPinId = getActiveMCUVinId();
+                isSolid = false;
+            }
+
+            if (targetPinId) {
+                const targetPin = document.querySelector(`[data-pin-id="${targetPinId}"]`);
+                const pTarget = getPinSVGCoords(targetPin);
+                testWire.style.display = 'block';
+                testWire.setAttribute('class', isSolid ? 'test-wire-solid' : 'test-wire-dashed');
+                testWire.setAttribute('d', createDirectionalPath(p5v.x, p5v.y, 'down', pTarget.x, pTarget.y, targetPin.dataset.dir));
+            } else {
+                testWire.style.display = 'none';
+            }
+        }
+
+        function updatePointerArrow() {
+            const pointer = document.getElementById('step-pointer');
+            if (activeMotorSpin) {
+                pointer.style.display = 'none';
+                return;
+            }
+
+            if (currentStep === 1) {
+                const emptyOuter = [slotsData[0], slotsData[2]].find(s => !batteriesData.some(b => b.inSlot === s.id));
+                if (emptyOuter) {
+                    pointer.style.display = 'block';
+                    pointer.setAttribute('transform', `translate(${emptyOuter.cx}, ${holderOffsetY + 24})`);
+                } else {
+                    pointer.style.display = 'none';
+                }
+            } else if (currentStep === 2) {
+                pointer.style.display = 'block';
+                const targetPinId = (activeStartPin && activeStartPin.dataset.pinId === 'batt-pos') ? 'drv-12v' : 'batt-pos';
+                const pos = getPinSVGCoords(document.querySelector(`[data-pin-id="${targetPinId}"]`));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 3) {
+                pointer.style.display = 'block';
+                const targetPinId = (activeStartPin && activeStartPin.dataset.pinId === 'batt-neg') ? 'drv-gnd' : 'batt-neg';
+                const pos = getPinSVGCoords(document.querySelector(`[data-pin-id="${targetPinId}"]`));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 4) {
+                pointer.style.display = 'block';
+                pointer.setAttribute('transform', `translate(${slotsData[1].cx}, ${holderOffsetY + 24})`);
+            } else if (currentStep === 5) {
+                pointer.style.display = 'block';
+                const m2aConnected = wires.some(w => w.fromPinId === 'm2-a' || w.toPinId === 'm2-a');
+                const m2bConnected = wires.some(w => w.fromPinId === 'm2-b' || w.toPinId === 'm2-b');
+                let targetPinId = 'm2-a';
+                if (activeStartPin && activeStartPin.dataset.pinId === 'm2-a') targetPinId = 'drv-out3';
+                else if (activeStartPin && activeStartPin.dataset.pinId === 'm2-b') targetPinId = 'drv-out4';
+                else if (!m2aConnected) targetPinId = 'm2-a';
+                else if (!m2bConnected) targetPinId = 'm2-b';
+                else targetPinId = 'drv-out3';
+
+                const pos = getPinSVGCoords(document.querySelector(`[data-pin-id="${targetPinId}"]`));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 6) {
+                pointer.style.display = 'block';
+                const pos = getPinSVGCoords(document.querySelector('[data-pin-id="drv-in4"]'));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 7) {
+                pointer.style.display = 'block';
+                const pos = getPinSVGCoords(document.querySelector('[data-pin-id="drv-in3"]'));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 8) {
+                pointer.style.display = 'block';
+                const m1aConnected = wires.some(w => w.fromPinId === 'm1-a' || w.toPinId === 'm1-a');
+                const m1bConnected = wires.some(w => w.fromPinId === 'm1-b' || w.toPinId === 'm1-b');
+                let targetPinId = 'm1-a';
+                if (activeStartPin && activeStartPin.dataset.pinId === 'm1-a') targetPinId = 'drv-out1';
+                else if (activeStartPin && activeStartPin.dataset.pinId === 'm1-b') targetPinId = 'drv-out2';
+                else if (!m1aConnected) targetPinId = 'm1-a';
+                else if (!m1bConnected) targetPinId = 'm1-b';
+                else targetPinId = 'drv-out1';
+
+                const pos = getPinSVGCoords(document.querySelector(`[data-pin-id="${targetPinId}"]`));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 9) {
+                pointer.style.display = 'block';
+                const pos = getPinSVGCoords(document.querySelector('[data-pin-id="drv-in2"]'));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 10) {
+                pointer.style.display = 'block';
+                const pos = getPinSVGCoords(document.querySelector('[data-pin-id="drv-in1"]'));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 11) {
+                pointer.style.display = 'block';
+                const pos = getPinSVGCoords(document.querySelector(`[data-pin-id="${getActiveMCUVinId()}"]`));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 12) {
+                pointer.style.display = 'block';
+                const targetPinId = (activeStartPin && activeStartPin.dataset.pinId === 'drv-gnd') ? getActiveMCUGndId() : 'drv-gnd';
+                const pos = getPinSVGCoords(document.querySelector(`[data-pin-id="${targetPinId}"]`));
+                pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+            } else if (currentStep === 13) {
+                const nextIn = getNextUnassignedInKey();
+                if (nextIn) {
+                    pointer.style.display = 'block';
+                    const pos = getPinSVGCoords(document.querySelector(`[data-pin-id="drv-${nextIn}"]`));
+                    pointer.setAttribute('transform', `translate(${pos.x}, ${pos.y - 14})`);
+                } else {
+                    pointer.style.display = 'none';
+                }
+            } else {
+                pointer.style.display = 'none';
+            }
+        }
+
+        // ================= Arduino IDE Plain Text Code Generator =================
+        function setCodeView(mode, btn) {
+            document.querySelectorAll('.code-tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const container = document.getElementById('code-columns-container');
+            const sSetup = document.getElementById('sec-setup');
+            const sFuncs = document.getElementById('sec-functions');
+            const sLoop = document.getElementById('sec-loop');
+
+            if (mode === 'all') {
+                container.classList.remove('single-view');
+                sSetup.style.display = 'flex';
+                sFuncs.style.display = 'flex';
+                sLoop.style.display = 'flex';
+            } else {
+                container.classList.add('single-view');
+                sSetup.style.display = (mode === 'setup') ? 'flex' : 'none';
+                sFuncs.style.display = (mode === 'functions') ? 'flex' : 'none';
+                sLoop.style.display = (mode === 'loop') ? 'flex' : 'none';
+            }
+        }
+
+        function getVariablesAndSetupText() {
+            const map = pinAssignments[currentMCU];
+            const keys = ['in1', 'in2', 'in3', 'in4'];
+            const assignedKeys = keys.filter(k => map[k] !== null);
+
+            if (assignedKeys.length === 0) {
+                return `// Select digital pins for IN1..IN4 to generate pin variables...\n\nvoid setup() {\n  \n}`;
+            }
+
+            let lines = [];
+            lines.push(`// Motor Driver Pin Definitions (${getActiveMCUName()})`);
+            assignedKeys.forEach(k => {
+                lines.push(`int ${k.toUpperCase()} = ${map[k].codeVal};`);
+            });
+            lines.push('');
+            lines.push('void setup() {');
+            assignedKeys.forEach(k => {
+                lines.push(`  pinMode(${k.toUpperCase()}, OUTPUT);`);
+            });
+            lines.push('}');
+            return lines.join('\n');
+        }
+
+        function getMotionFunctionText(motion) {
+            const toHL = (v) => v === 'H' ? 'HIGH' : 'LOW';
+            return [
+                `// ${motion.en} (${motion.ar})`,
+                `void ${motion.fnName}() {`,
+                `  digitalWrite(IN1, ${toHL(motion.logic.in1)});`,
+                `  digitalWrite(IN2, ${toHL(motion.logic.in2)});`,
+                `  digitalWrite(IN3, ${toHL(motion.logic.in3)});`,
+                `  digitalWrite(IN4, ${toHL(motion.logic.in4)});`,
+                `}`
+            ].join('\n');
+        }
+
+        function updateArduinoCodePanels() {
+            document.getElementById('code-mcu-badge').innerText = getActiveMCUName();
+
+            // 1. Variables & setup()
+            document.getElementById('code-vars-setup').textContent = getVariablesAndSetupText();
+
+            // 2. Motion Functions
+            const fnContainer = document.getElementById('code-functions-list');
+            document.getElementById('code-fn-count').innerText = `${savedMotions.length} function${savedMotions.length === 1 ? '' : 's'}`;
+
+            if (savedMotions.length === 0) {
+                fnContainer.textContent = '// Added motions will appear here as Arduino functions...';
+            } else {
+                fnContainer.innerHTML = '';
+                savedMotions.forEach(m => {
+                    const div = document.createElement('div');
+                    div.className = 'fn-block' + (selectedMotionId === m.id ? ' highlighted-fn' : '');
+                    div.textContent = getMotionFunctionText(m);
+                    div.onclick = () => selectAndHighlightMotion(m.id);
+                    fnContainer.appendChild(div);
+                });
+            }
+
+            // 3. Test void loop()
+            const loopContainer = document.getElementById('code-test-loop');
+            if (savedMotions.length === 0) {
+                loopContainer.textContent = `void loop() {\n  // Add motions to test sequentially\n}`;
+            } else {
+                let html = `void loop() {\n`;
+                savedMotions.forEach(m => {
+                    const cls = 'loop-call-line' + (selectedMotionId === m.id ? ' highlighted-loop' : '');
+                    html += `  <span class="${cls}">${m.fnName}();\n  delay(2000);</span>\n`;
+                });
+                html += `}`;
+                loopContainer.innerHTML = html;
+            }
+        }
+
+        function selectAndHighlightMotion(motionId) {
+            selectedMotionId = motionId;
+            const m = savedMotions.find(item => item.id === motionId);
+            if (m) {
+                logicState = { ...m.logic };
+                updateProgrammingPreview(true);
+                renderSavedMotions();
+                updateArduinoCodePanels();
+            }
+        }
+
+        function copyFullArduinoCode() {
+            const setupPart = getVariablesAndSetupText();
+            const funcsPart = savedMotions.length > 0
+                ? savedMotions.map(m => getMotionFunctionText(m)).join('\n\n')
+                : '// No motion functions added yet';
+            
+            let loopPart = 'void loop() {\n';
+            if (savedMotions.length > 0) {
+                savedMotions.forEach(m => {
+                    loopPart += `  ${m.fnName}();\n  delay(2000);\n`;
+                });
+            } else {
+                loopPart += '  // Add motions to test\n';
+            }
+            loopPart += '}';
+
+            const fullSketch = `${setupPart}\n\n${funcsPart}\n\n${loopPart}\n`;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fullSketch).then(() => {
+                    playSFX('wire');
+                    showNotification("📋 Full Arduino Sketch copied to clipboard!", true);
+                    speak("Code copied to clipboard.");
+                }).catch(() => fallbackCopyText(fullSketch));
+            } else {
+                fallbackCopyText(fullSketch);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            playSFX('wire');
+            showNotification("📋 Full Arduino Sketch copied to clipboard!", true);
+        }
+
+        // ================= General Programming Logic (H/L Evaluation & Robot Drawing) =================
+        function evaluateMotorPair(a, b) {
+            if (a === 'H' && b === 'L') return { code: 'HL', dir: 1, label: 'HL : Forward ↻', cls: 'state-fwd', valid: true };
+            if (a === 'L' && b === 'H') return { code: 'LH', dir: -1, label: 'LH : Reverse ↺', cls: 'state-rev', valid: true };
+            if (a === 'L' && b === 'L') return { code: 'LL', dir: 0, label: 'LL : Stop ⏹', cls: 'state-stop', valid: true };
+            return { code: 'HH', dir: 0, label: 'HH : Forbidden ⚠️', cls: 'state-err', valid: false };
+        }
+
+        function deduceRobotMotion(rCode, lCode) {
+            const pair = `${rCode}_${lCode}`;
+            switch (pair) {
+                case 'HL_HL': return { en: 'Forward', ar: 'أمام', fnBase: 'moveForward', type: 'forward' };
+                case 'LH_LH': return { en: 'Backward', ar: 'خلف', fnBase: 'moveBackward', type: 'backward' };
+                case 'LL_HL': return { en: 'Right (1 Motor)', ar: 'يمين بموتور واحد', fnBase: 'turnRightOneMotor', type: 'right_1m' };
+                case 'HL_LL': return { en: 'Left (1 Motor)', ar: 'يسار بموتور واحد', fnBase: 'turnLeftOneMotor', type: 'left_1m' };
+                case 'LH_HL': return { en: 'Spin Right (2 Motors)', ar: 'دوران بموتورين لليمين', fnBase: 'spinRightTwoMotors', type: 'spin_right' };
+                case 'HL_LH': return { en: 'Spin Left (2 Motors)', ar: 'دوران بموتورين لليسار', fnBase: 'spinLeftTwoMotors', type: 'spin_left' };
+                case 'LL_LL': return { en: 'Stop All', ar: 'إيقاف للكل', fnBase: 'stopMotors', type: 'stop' };
+                default:      return { en: 'Forbidden (HH)', ar: 'حالة ممنوعة', fnBase: 'invalidState', type: 'forbidden' };
+            }
+        }
+
+        function setLogicPin(inKey, val) {
+            logicState[inKey] = val;
+            playSFX('flip');
+            updateProgrammingPreview(true);
+        }
+
+        function updateProgrammingPreview(announce = false) {
+            ['in1', 'in2', 'in3', 'in4'].forEach(k => {
+                const btnH = document.getElementById(`btn-${k}-H`);
+                const btnL = document.getElementById(`btn-${k}-L`);
+                if (logicState[k] === 'H') {
+                    btnH.classList.add('active-h');
+                    btnL.classList.remove('active-l');
+                } else {
+                    btnH.classList.remove('active-h');
+                    btnL.classList.add('active-l');
+                }
+            });
+
+            const rightEval = evaluateMotorPair(logicState.in1, logicState.in2);
+            const leftEval = evaluateMotorPair(logicState.in3, logicState.in4);
+
+            const rBadge = document.getElementById('right-state-badge');
+            rBadge.innerText = rightEval.label;
+            rBadge.className = `motor-state-badge ${rightEval.cls}`;
+
+            const lBadge = document.getElementById('left-state-badge');
+            lBadge.innerText = leftEval.label;
+            lBadge.className = `motor-state-badge ${leftEval.cls}`;
+
+            const addBtn = document.getElementById('add-motion-btn');
+            const titleEl = document.getElementById('deduced-motion-title');
+            const descEl = document.getElementById('deduced-motion-desc');
+
+            const leftArrowSVG = document.getElementById('sim-left-arrow');
+            const rightArrowSVG = document.getElementById('sim-right-arrow');
+            const robotArrowSVG = document.getElementById('sim-robot-arrow');
+
+            if (leftEval.dir === 1) {
+                leftArrowSVG.innerHTML = `<line x1="18" y1="66" x2="18" y2="28" stroke="#00ff44" stroke-width="3.5" stroke-linecap="round"/><polygon points="18,22 13,30 23,30" fill="#00ff44"/>`;
+            } else if (leftEval.dir === -1) {
+                leftArrowSVG.innerHTML = `<line x1="18" y1="32" x2="18" y2="70" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/><polygon points="18,76 13,68 23,68" fill="#38bdf8"/>`;
+            } else if (!leftEval.valid) {
+                leftArrowSVG.innerHTML = `<text x="18" y="55" fill="#ef4444" font-size="16" font-weight="bold" text-anchor="middle">✖</text>`;
+            } else {
+                leftArrowSVG.innerHTML = '';
+            }
+
+            if (rightEval.dir === 1) {
+                rightArrowSVG.innerHTML = `<line x1="82" y1="66" x2="82" y2="28" stroke="#00ff44" stroke-width="3.5" stroke-linecap="round"/><polygon points="82,22 77,30 87,30" fill="#00ff44"/>`;
+            } else if (rightEval.dir === -1) {
+                rightArrowSVG.innerHTML = `<line x1="82" y1="32" x2="82" y2="70" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/><polygon points="82,76 77,68 87,68" fill="#38bdf8"/>`;
+            } else if (!rightEval.valid) {
+                rightArrowSVG.innerHTML = `<text x="82" y="55" fill="#ef4444" font-size="16" font-weight="bold" text-anchor="middle">✖</text>`;
+            } else {
+                rightArrowSVG.innerHTML = '';
+            }
+
+            if (!rightEval.valid || !leftEval.valid) {
+                addBtn.disabled = true;
+                titleEl.innerText = "⚠️ Forbidden State (HH)";
+                titleEl.style.color = "#f87171";
+                descEl.innerText = "HH is not allowed! Change H to L.";
+                robotArrowSVG.innerHTML = `<text x="50" y="56" fill="#ef4444" font-size="22" font-weight="bold" text-anchor="middle">⚠️</text>`;
+                programmingSpin = { right: 0, left: 0 };
+                updateMainMotorVisuals(0, 0);
+                if (announce) {
+                    playSFX('error');
+                    showNotification("⚠️ Forbidden! H H state is not allowed.");
+                    speak("Forbidden! High High is not allowed.");
+                }
+                return;
+            }
+
+            addBtn.disabled = false;
+            const deduced = deduceRobotMotion(rightEval.code, leftEval.code);
+            titleEl.innerText = `${deduced.en} (${deduced.ar})`;
+            titleEl.style.color = "#fbbf24";
+            descEl.innerText = `Right: ${rightEval.code} | Left: ${leftEval.code}`;
+
+            if (deduced.type === 'forward') {
+                robotArrowSVG.innerHTML = `<line x1="50" y1="68" x2="50" y2="30" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/><polygon points="50,22 43,33 57,33" fill="#fbbf24"/>`;
+            } else if (deduced.type === 'backward') {
+                robotArrowSVG.innerHTML = `<line x1="50" y1="30" x2="50" y2="68" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/><polygon points="50,76 43,65 57,65" fill="#fbbf24"/>`;
+            } else if (deduced.type === 'right_1m') {
+                robotArrowSVG.innerHTML = `<path d="M 38 66 Q 42 40 66 36" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><polygon points="72,35 62,31 64,41" fill="#fbbf24"/>`;
+            } else if (deduced.type === 'left_1m') {
+                robotArrowSVG.innerHTML = `<path d="M 62 66 Q 58 40 34 36" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><polygon points="28,35 38,31 36,41" fill="#fbbf24"/>`;
+            } else if (deduced.type === 'spin_right') {
+                robotArrowSVG.innerHTML = `<path d="M 36 52 A 15 15 0 1 1 56 66" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><polygon points="62,63 52,61 56,70" fill="#fbbf24"/>`;
+            } else if (deduced.type === 'spin_left') {
+                robotArrowSVG.innerHTML = `<path d="M 64 52 A 15 15 0 1 0 44 66" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><polygon points="38,63 48,61 44,70" fill="#fbbf24"/>`;
+            } else {
+                robotArrowSVG.innerHTML = `<rect x="42" y="42" width="16" height="16" rx="3" fill="#94a3b8"/>`;
+            }
+
+            programmingSpin = { right: rightEval.dir, left: leftEval.dir };
+            updateMainMotorVisuals(rightEval.dir, leftEval.dir);
+
+            if (announce) {
+                showStatus(`Robot Motion: ${deduced.en} (${deduced.ar})`);
+                speak(deduced.en);
+            }
+        }
+
+        function updateMainMotorVisuals(rDir, lDir) {
+            if (activeMotorSpin) return;
+
+            document.getElementById('right-dir-cw').style.display = rDir === 1 ? 'block' : 'none';
+            document.getElementById('right-dir-ccw').style.display = rDir === -1 ? 'block' : 'none';
+            document.getElementById('left-dir-cw').style.display = lDir === 1 ? 'block' : 'none';
+            document.getElementById('left-dir-ccw').style.display = lDir === -1 ? 'block' : 'none';
+
+            if (rDir !== 0 || lDir !== 0) {
+                startMotorHum();
+            } else {
+                stopMotorHum();
+            }
+        }
+
+        function addCurrentMotion() {
+            const rightEval = evaluateMotorPair(logicState.in1, logicState.in2);
+            const leftEval = evaluateMotorPair(logicState.in3, logicState.in4);
+            if (!rightEval.valid || !leftEval.valid) return;
+
+            const deduced = deduceRobotMotion(rightEval.code, leftEval.code);
+            const existingSame = savedMotions.filter(m => m.fnBase === deduced.fnBase).length;
+            const fnName = existingSame === 0 ? deduced.fnBase : `${deduced.fnBase}_${existingSame + 1}`;
+
+            const newId = Date.now() + Math.random();
+            const snapshot = {
+                id: newId,
+                logic: { ...logicState },
+                en: deduced.en,
+                ar: deduced.ar,
+                fnBase: deduced.fnBase,
+                fnName: fnName,
+                codeStr: `${logicState.in1}${logicState.in2} | ${logicState.in3}${logicState.in4}`
+            };
+
+            savedMotions.push(snapshot);
+            selectedMotionId = newId;
+            playSFX('wire');
+            renderSavedMotions();
+            updateArduinoCodePanels();
+            updateMissionProgress();
+            showNotification(`✅ Added ${fnName}() to Arduino code!`, true);
+            speak(`Added ${deduced.en}.`);
+        }
+
+        function renderSavedMotions() {
+            const listEl = document.getElementById('saved-motions-list');
+            listEl.innerHTML = '';
+            document.getElementById('motions-saved-count').innerText = savedMotions.length;
+
+            savedMotions.forEach((m, idx) => {
+                const row = document.createElement('div');
+                row.className = 'saved-motion-item' + (selectedMotionId === m.id ? ' selected-motion' : '');
+                row.innerHTML = `
+                    <span><b>${idx + 1}.</b> ${m.en} (${m.ar})</span>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                        <span class="motion-code-pill">${m.codeStr}</span>
+                        <button class="del-motion-btn" title="Remove">✖</button>
+                    </div>
+                `;
+                row.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('del-motion-btn')) {
+                        savedMotions = savedMotions.filter(item => item.id !== m.id);
+                        if (selectedMotionId === m.id) selectedMotionId = null;
+                        renderSavedMotions();
+                        updateArduinoCodePanels();
+                        updateMissionProgress();
+                        return;
+                    }
+                    selectAndHighlightMotion(m.id);
+                });
+                listEl.appendChild(row);
+            });
+        }
+
+        // ================= Digital Pin Mapping Table & Picker UI =================
+        function updateMappingUI(mcuPowered) {
+            const placeholder = document.getElementById('right-pane-placeholder');
+            const card = document.getElementById('pin-mapping-card');
+            const picker = document.getElementById('pin-picker-box');
+            const hlRow = document.getElementById('hl-controls-row');
+            const statesRow = document.getElementById('motor-states-row');
+            const motionArea = document.getElementById('motion-builder-area');
+            const topSplit = document.getElementById('top-split');
+            const bottomCodePanel = document.getElementById('bottom-code-panel');
+            const map = pinAssignments[currentMCU];
+
+            if (!mcuPowered) {
+                placeholder.style.display = 'flex';
+                card.style.display = 'none';
+                picker.style.display = 'none';
+                // Hide Arduino IDE Code Panel until MCU lights up
+                bottomCodePanel.style.display = 'none';
+                topSplit.classList.remove('code-visible');
+                programmingSpin = { right: 0, left: 0 };
+                updateMainMotorVisuals(0, 0);
+                return;
+            }
+
+            // MCU is ON -> Show Table, Pin Picker, and Bottom Arduino Code Panel
+            placeholder.style.display = 'none';
+            card.style.display = 'flex';
+            bottomCodePanel.style.display = 'flex';
+            topSplit.classList.add('code-visible');
+
+            const nextIn = getNextUnassignedInKey();
+            ['in1', 'in2', 'in3', 'in4'].forEach(k => {
+                document.getElementById(`val-${k}`).innerText = map[k] ? map[k].label : '—';
+                const th = document.getElementById(`th-${k}`);
+                if (nextIn === k) th.classList.add('active-col');
+                else th.classList.remove('active-col');
+            });
+
+            const rTag = document.getElementById('right-motor-pins-tag');
+            const rParts = [];
+            if (map.in1) rParts.push(`IN1: ${map.in1.label}`);
+            if (map.in2) rParts.push(`IN2: ${map.in2.label}`);
+            rTag.textContent = rParts.length > 0 ? rParts.join('  |  ') : '';
+
+            const lTag = document.getElementById('left-motor-pins-tag');
+            const lParts = [];
+            if (map.in3) lParts.push(`IN3: ${map.in3.label}`);
+            if (map.in4) lParts.push(`IN4: ${map.in4.label}`);
+            lTag.textContent = lParts.length > 0 ? lParts.join('  |  ') : '';
+
+            if (nextIn) {
+                hlRow.style.display = 'none';
+                statesRow.style.display = 'none';
+                motionArea.style.display = 'none';
+                programmingSpin = { right: 0, left: 0 };
+                updateMainMotorVisuals(0, 0);
+
+                picker.style.display = 'block';
+                document.getElementById('picker-title').innerText = `Select Digital Pin for ${nextIn.toUpperCase()}`;
+
+                requestAnimationFrame(() => {
+                    const inPinEl = document.querySelector(`[data-pin-id="drv-${nextIn}"]`);
+                    const rect = inPinEl.getBoundingClientRect();
+                    const wsRect = document.getElementById('workspace').getBoundingClientRect();
+                    picker.style.left = Math.max(15, (rect.left - wsRect.left - 95)) + 'px';
+                    picker.style.top = (rect.bottom - wsRect.top + 14) + 'px';
+                });
+
+                const grid = document.getElementById('pin-picker-grid');
+                grid.innerHTML = '';
+
+                const usedPinIds = Object.values(map).filter(Boolean).map(item => item.pinId);
+                mcuDigitalOptions[currentMCU].forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'pin-choice-btn';
+                    btn.innerText = opt.label;
+                    btn.disabled = usedPinIds.includes(opt.pinId);
+                    btn.onclick = () => selectDigitalPinForIn(nextIn, opt);
+                    grid.appendChild(btn);
+                });
+            } else {
+                picker.style.display = 'none';
+                hlRow.style.display = 'table-row';
+                statesRow.style.display = 'table-row';
+                motionArea.style.display = 'flex';
+                updateProgrammingPreview(false);
+            }
+        }
+
+        function selectDigitalPinForIn(inKey, opt) {
+            pinAssignments[currentMCU][inKey] = opt;
+            connectPins(`drv-${inKey}`, opt.pinId);
+            updateArduinoCodePanels();
+
+            const nextIn = getNextUnassignedInKey();
+            if (nextIn) {
+                const msg = `${inKey.toUpperCase()} connected to ${opt.label}. Next, choose a pin for ${nextIn.toUpperCase()}.`;
+                showStatus(msg);
+                speak(`Connected to ${opt.label}. Next, choose a pin for ${nextIn.toUpperCase()}.`);
+            }
+        }
+
+        function triggerMotorTest(side, direction) {
+            if (activeMotorSpin) return;
+
+            activeMotorSpin = { side, dir: direction };
+            playSFX('wire');
+            startMotorHum();
+            updateGuidedTestWire();
+            updatePointerArrow();
+
+            const cwArrow = document.getElementById(`${side}-dir-cw`);
+            const ccwArrow = document.getElementById(`${side}-dir-ccw`);
+            const labelSide = side === 'right' ? 'Right motor' : 'Left motor';
+
+            if (direction === 1) {
+                cwArrow.style.display = 'block';
+                ccwArrow.style.display = 'none';
+                showStatus(`${labelSide} spinning forward...`);
+                speak(`${labelSide} spinning forward.`);
+            } else {
+                cwArrow.style.display = 'none';
+                ccwArrow.style.display = 'block';
+                showStatus(`${labelSide} spinning in reverse...`);
+                speak(`${labelSide} spinning in reverse.`);
+            }
+
+            clearTimeout(spinTimeout);
+            spinTimeout = setTimeout(() => {
+                activeMotorSpin = null;
+                stopMotorHum();
+                cwArrow.style.display = 'none';
+                ccwArrow.style.display = 'none';
+
+                if (side === 'right' && direction === 1) rightForwardTested = true;
+                else if (side === 'right' && direction === -1) rightReverseTested = true;
+                else if (side === 'left' && direction === 1) leftForwardTested = true;
+                else if (side === 'left' && direction === -1) leftReverseTested = true;
+
+                updateMissionProgress();
+            }, 5000);
+        }
+
+        // ================= Undo / Redo Step Navigation =================
+        function stepBackward() {
+            if (currentStep <= 1) return;
+            cancelTempWire();
+            clearTimeout(spinTimeout);
+            stopMotorHum();
+            activeMotorSpin = null;
+            programmingSpin = { right: 0, left: 0 };
+            ['right-dir-cw', 'right-dir-ccw', 'left-dir-cw', 'left-dir-ccw'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+
+            const targetStep = currentStep - 1;
+
+            if (targetStep === 1) {
+                batteriesData.forEach(b => { b.x = b.startX; b.y = b.startY; b.inSlot = null; });
+                wires = [];
+            } else if (targetStep === 2) {
+                wires = wires.filter(w => !(w.fromPinId === 'batt-pos' || w.toPinId === 'batt-pos'));
+            } else if (targetStep === 3) {
+                wires = wires.filter(w => !(w.fromPinId === 'batt-neg' && w.toPinId === 'drv-gnd') && !(w.fromPinId === 'drv-gnd' && w.toPinId === 'batt-neg'));
+            } else if (targetStep === 4) {
+                const mid = batteriesData.find(b => b.inSlot === 1);
+                if (mid) { mid.x = mid.startX; mid.y = mid.startY; mid.inSlot = null; }
+            } else if (targetStep === 5) {
+                wires = wires.filter(w => !['m2-a', 'm2-b'].includes(w.fromPinId) && !['m2-a', 'm2-b'].includes(w.toPinId));
+                rightForwardTested = false;
+                rightReverseTested = false;
+            } else if (targetStep === 6) {
+                rightForwardTested = false;
+                rightReverseTested = false;
+            } else if (targetStep === 7) {
+                rightReverseTested = false;
+            } else if (targetStep === 8) {
+                wires = wires.filter(w => !['m1-a', 'm1-b'].includes(w.fromPinId) && !['m1-a', 'm1-b'].includes(w.toPinId));
+                leftForwardTested = false;
+                leftReverseTested = false;
+            } else if (targetStep === 9) {
+                leftForwardTested = false;
+                leftReverseTested = false;
+            } else if (targetStep === 10) {
+                leftReverseTested = false;
+            } else if (targetStep === 11) {
+                const vinId = getActiveMCUVinId();
+                const gndId = getActiveMCUGndId();
+                wires = wires.filter(w => w.fromPinId !== vinId && w.toPinId !== vinId && w.fromPinId !== gndId && w.toPinId !== gndId);
+                clearMCUPinAssignments(currentMCU);
+            } else if (targetStep === 12) {
+                const gndId = getActiveMCUGndId();
+                wires = wires.filter(w => w.fromPinId !== gndId && w.toPinId !== gndId);
+                clearMCUPinAssignments(currentMCU);
+            } else if (targetStep === 13) {
+                const map = pinAssignments[currentMCU];
+                for (const key of ['in4', 'in3', 'in2', 'in1']) {
+                    if (map[key]) {
+                        const pId = map[key].pinId;
+                        wires = wires.filter(w => !(w.fromPinId === `drv-${key}` && w.toPinId === pId) && !(w.toPinId === `drv-${key}` && w.fromPinId === pId));
+                        map[key] = null;
+                        break;
+                    }
+                }
+            }
+
+            playSFX('flip');
+            renderBatteries();
+            renderWires();
+            updateArduinoCodePanels();
+            updateMissionProgress();
+            const promptText = getStepPrompt(currentStep);
+            showStatus(promptText);
+            speak(promptText);
+        }
+
+        function stepForward() {
+            if (currentStep >= 14) return;
+            cancelTempWire();
+            clearTimeout(spinTimeout);
+            stopMotorHum();
+            activeMotorSpin = null;
+            ['right-dir-cw', 'right-dir-ccw', 'left-dir-cw', 'left-dir-ccw'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+
+            if (currentStep === 1) {
+                [0, 2].forEach(slotId => {
+                    if (!batteriesData.some(b => b.inSlot === slotId)) {
+                        const freeBatt = batteriesData.find(b => b.inSlot === null);
+                        const slot = slotsData.find(s => s.id === slotId);
+                        if (freeBatt && slot) {
+                            freeBatt.flipped = slot.reqFlipped;
+                            freeBatt.x = slot.cx;
+                            freeBatt.y = slot.cy;
+                            freeBatt.inSlot = slot.id;
+                        }
+                    }
+                });
+                playSFX('snap');
+            } else if (currentStep === 2) {
+                connectPins('batt-pos', 'drv-12v');
+            } else if (currentStep === 3) {
+                connectPins('batt-neg', 'drv-gnd');
+            } else if (currentStep === 4) {
+                const freeBatt = batteriesData.find(b => b.inSlot === null);
+                const slot = slotsData.find(s => s.id === 1);
+                if (freeBatt && slot) {
+                    freeBatt.flipped = slot.reqFlipped;
+                    freeBatt.x = slot.cx;
+                    freeBatt.y = slot.cy;
+                    freeBatt.inSlot = slot.id;
+                }
+                playSFX('snap');
+            } else if (currentStep === 5) {
+                if (!wires.some(w => w.fromPinId === 'm2-a' || w.toPinId === 'm2-a')) connectPins('m2-a', 'drv-out3');
+                if (!wires.some(w => w.fromPinId === 'm2-b' || w.toPinId === 'm2-b')) connectPins('m2-b', 'drv-out4');
+            } else if (currentStep === 6) {
+                rightForwardTested = true;
+                playSFX('wire');
+            } else if (currentStep === 7) {
+                rightReverseTested = true;
+                playSFX('wire');
+            } else if (currentStep === 8) {
+                if (!wires.some(w => w.fromPinId === 'm1-a' || w.toPinId === 'm1-a')) connectPins('m1-a', 'drv-out1');
+                if (!wires.some(w => w.fromPinId === 'm1-b' || w.toPinId === 'm1-b')) connectPins('m1-b', 'drv-out2');
+            } else if (currentStep === 9) {
+                leftForwardTested = true;
+                playSFX('wire');
+            } else if (currentStep === 10) {
+                leftReverseTested = true;
+                playSFX('wire');
+            } else if (currentStep === 11) {
+                connectPins('drv-5v', getActiveMCUVinId());
+            } else if (currentStep === 12) {
+                connectPins('drv-gnd', getActiveMCUGndId());
+            } else if (currentStep === 13) {
+                const nextIn = getNextUnassignedInKey();
+                if (nextIn) {
+                    const usedIds = Object.values(pinAssignments[currentMCU]).filter(Boolean).map(i => i.pinId);
+                    const firstFreeOpt = mcuDigitalOptions[currentMCU].find(o => !usedIds.includes(o.pinId));
+                    if (firstFreeOpt) {
+                        selectDigitalPinForIn(nextIn, firstFreeOpt);
+                    }
+                }
+            }
+
+            renderBatteries();
+            renderWires();
+            updateArduinoCodePanels();
+            updateMissionProgress();
+        }
+
+        function clearMCUPinAssignments(mcuType) {
+            const map = pinAssignments[mcuType];
+            ['in1', 'in2', 'in3', 'in4'].forEach(k => {
+                if (map[k]) {
+                    const pId = map[k].pinId;
+                    wires = wires.filter(w => !(w.fromPinId === `drv-${k}` && w.toPinId === pId) && !(w.toPinId === `drv-${k}` && w.fromPinId === pId));
+                    map[k] = null;
+                }
+            });
+        }
+
+        function updateMissionProgress() {
+            const hasLeftBatt = batteriesData.some(b => b.inSlot === 0);
+            const hasMiddleBatt = batteriesData.some(b => b.inSlot === 1);
+            const hasRightBatt = batteriesData.some(b => b.inSlot === 2);
+
+            const outerCount = (hasLeftBatt ? 1 : 0) + (hasRightBatt ? 1 : 0);
+            document.getElementById('outer-batt-count').innerText = `${outerCount}/2`;
+
+            const hasPosWire = wires.some(w =>
+                (w.fromPinId === 'batt-pos' && w.toPinId === 'drv-12v') ||
+                (w.fromPinId === 'drv-12v' && w.toPinId === 'batt-pos')
+            );
+
+            const hasNegWire = wires.some(w =>
+                (w.fromPinId === 'batt-neg' && w.toPinId === 'drv-gnd') ||
+                (w.fromPinId === 'drv-gnd' && w.toPinId === 'batt-neg')
+            );
+
+            const powerReady = (outerCount === 2 && hasPosWire && hasNegWire && hasMiddleBatt);
+
+            const ledEl = document.getElementById('driver-pwr-led');
+            if (powerReady) {
+                if (!driverPowered) {
+                    driverPowered = true;
+                    ledEl.classList.add('led-on');
+                    playSFX('poweron');
+                    showNotification("💡 Bright Green Power LED is ON!", true);
+                }
+            } else {
+                driverPowered = false;
+                rightForwardTested = false;
+                rightReverseTested = false;
+                leftForwardTested = false;
+                leftReverseTested = false;
+                activeMotorSpin = null;
+                programmingSpin = { right: 0, left: 0 };
+                stopMotorHum();
+                clearTimeout(spinTimeout);
+                ['right-dir-cw', 'right-dir-ccw', 'left-dir-cw', 'left-dir-ccw'].forEach(id => {
+                    document.getElementById(id).style.display = 'none';
+                });
+                ledEl.classList.remove('led-on');
+            }
+
+            const rMotorWires = getMotorWireCount(['m2-a', 'm2-b'], ['drv-out3', 'drv-out4']);
+            document.getElementById('rmotor-wire-count').innerText = `${rMotorWires}/2`;
+            if (rMotorWires < 2) {
+                rightForwardTested = false;
+                rightReverseTested = false;
+            }
+
+            const lMotorWires = getMotorWireCount(['m1-a', 'm1-b'], ['drv-out1', 'drv-out2']);
+            document.getElementById('lmotor-wire-count').innerText = `${lMotorWires}/2`;
+            if (lMotorWires < 2) {
+                leftForwardTested = false;
+                leftReverseTested = false;
+            }
+
+            const activeVinId = getActiveMCUVinId();
+            const activeGndId = getActiveMCUGndId();
+
+            const hasMcuVinWire = wires.some(w =>
+                (w.fromPinId === 'drv-5v' && w.toPinId === activeVinId) ||
+                (w.fromPinId === activeVinId && w.toPinId === 'drv-5v')
+            );
+
+            const hasMcuGndWire = wires.some(w =>
+                (w.fromPinId === 'drv-gnd' && w.toPinId === activeGndId) ||
+                (w.fromPinId === activeGndId && w.toPinId === 'drv-gnd')
+            );
+
+            const mcuPowered = (powerReady && hasMcuVinWire && hasMcuGndWire);
+
+            ['uno-on-led', 'nano-on-led', 'esp-on-led'].forEach(id => {
+                document.getElementById(id).classList.remove('led-on');
+            });
+            if (mcuPowered) {
+                document.getElementById(`${currentMCU}-on-led`).classList.add('led-on');
+            }
+
+            const map = pinAssignments[currentMCU];
+            const mappedCount = ['in1', 'in2', 'in3', 'in4'].filter(k => map[k] !== null).length;
+            document.getElementById('in-mapped-count').innerText = `${mappedCount}/4`;
+
+            // Determine current active step
+            let newStep = 1;
+            if (outerCount < 2) newStep = 1;
+            else if (!hasPosWire) newStep = 2;
+            else if (!hasNegWire) newStep = 3;
+            else if (!hasMiddleBatt) newStep = 4;
+            else if (rMotorWires < 2) newStep = 5;
+            else if (!rightForwardTested) newStep = 6;
+            else if (!rightReverseTested) newStep = 7;
+            else if (lMotorWires < 2) newStep = 8;
+            else if (!leftForwardTested) newStep = 9;
+            else if (!leftReverseTested) newStep = 10;
+            else if (!hasMcuVinWire) newStep = 11;
+            else if (!hasMcuGndWire) newStep = 12;
+            else if (mappedCount < 4) newStep = 13;
+            else newStep = 14;
+
+            const states = [
+                { id: 'step-1', icon: 'step-1-icon', num: '1', done: outerCount === 2, active: newStep === 1 },
+                { id: 'step-2', icon: 'step-2-icon', num: '2', done: hasPosWire, active: newStep === 2 },
+                { id: 'step-3', icon: 'step-3-icon', num: '3', done: hasNegWire, active: newStep === 3 },
+                { id: 'step-4', icon: 'step-4-icon', num: '4', done: hasMiddleBatt, active: newStep === 4 },
+                { id: 'step-5', icon: 'step-5-icon', num: '5', done: rMotorWires === 2, active: newStep === 5 },
+                { id: 'step-6', icon: 'step-6-icon', num: '6', done: rightForwardTested, active: newStep === 6 },
+                { id: 'step-7', icon: 'step-7-icon', num: '7', done: rightReverseTested, active: newStep === 7 },
+                { id: 'step-8', icon: 'step-8-icon', num: '8', done: lMotorWires === 2, active: newStep === 8 },
+                { id: 'step-9', icon: 'step-9-icon', num: '9', done: leftForwardTested, active: newStep === 9 },
+                { id: 'step-10', icon: 'step-10-icon', num: '10', done: leftReverseTested, active: newStep === 10 },
+                { id: 'step-11', icon: 'step-11-icon', num: '11', done: hasMcuVinWire, active: newStep === 11 },
+                { id: 'step-12', icon: 'step-12-icon', num: '12', done: hasMcuGndWire, active: newStep === 12 },
+                { id: 'step-13', icon: 'step-13-icon', num: '13', done: mappedCount === 4, active: newStep === 13 },
+                { id: 'step-14', icon: 'step-14-icon', num: '14', done: savedMotions.length > 0, active: newStep === 14 }
+            ];
+
+            states.forEach(st => {
+                const el = document.getElementById(st.id);
+                el.className = 'step-item ' + (st.done ? 'completed-step' : (st.active ? 'active-step' : ''));
+                document.getElementById(st.icon).innerText = st.done ? '✅' : st.num;
+            });
+
+            if (newStep !== currentStep) {
+                currentStep = newStep;
+                const promptText = getStepPrompt(currentStep);
+                showStatus(promptText);
+                speak(promptText);
+            }
+
+            document.getElementById('prev-step-btn').disabled = (currentStep <= 1);
+            document.getElementById('next-step-btn').disabled = (currentStep >= 14);
+
+            document.getElementById('right-motor-tested-badge').style.display = (rightForwardTested && rightReverseTested) ? 'block' : 'none';
+            document.getElementById('left-motor-tested-badge').style.display = (leftForwardTested && leftReverseTested) ? 'block' : 'none';
+
+            updateCursorMode();
+            updateMappingUI(mcuPowered);
+            updateArduinoCodePanels();
+            // Re-render wires after layout transition so coordinates stay locked
+            requestAnimationFrame(() => {
+                renderWires();
+                updateGuidedTestWire();
+                updatePointerArrow();
+            });
+        }
+
+        // ================= Core Simulator Logic =================
+        const statusbar = document.getElementById('statusbar');
+        const svg = document.getElementById('canvas');
+        const wiresLayer = document.getElementById('wires-layer');
+        const tempWire = document.getElementById('temp-wire');
+
+        let currentMCU = 'uno';
+        let activeStartPin = null;
+        let wires = [];
+        const wireColors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#e2e8f0'];
+        let colorIndex = 0;
+
+        function showStatus(text) {
+            statusbar.innerText = text;
+        }
+
+        function showNotification(message, isSuccess = false) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.className = isSuccess ? "show success" : "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", "").replace("success", "").trim(); }, 3000);
+        }
+
+        function clientToSVG(clientX, clientY) {
+            const pt = svg.createSVGPoint();
+            pt.x = clientX;
+            pt.y = clientY;
+            return pt.matrixTransform(svg.getScreenCTM().inverse());
+        }
+
+        function getPinSVGCoords(pinEl) {
+            const rect = pinEl.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            return clientToSVG(centerX, centerY);
+        }
+
+        function getControlPoint(x, y, dir, dist) {
+            switch (dir) {
+                case 'left':  return { x: x - dist, y: y };
+                case 'right': return { x: x + dist, y: y };
+                case 'up':    return { x: x, y: y - dist };
+                case 'down':  return { x: x, y: y + dist };
+                default:      return { x: x, y: y + dist };
+            }
+        }
+
+        function createDirectionalPath(x1, y1, dir1, x2, y2, dir2) {
+            const dist = Math.min(80, Math.max(30, Math.hypot(x2 - x1, y2 - y1) * 0.25));
+            const cp1 = getControlPoint(x1, y1, dir1, dist);
+            const cp2 = getControlPoint(x2, y2, dir2, dist);
+            return `M ${x1} ${y1} C ${cp1.x} ${cp1.y}, ${cp2.x} ${cp2.y}, ${x2} ${y2}`;
+        }
+
+        function renderWires() {
+            wiresLayer.innerHTML = '';
+            wires.forEach(w => {
+                if (w.mcuContext !== 'common' && w.mcuContext !== currentMCU) return;
+
+                const fromEl = document.querySelector(`[data-pin-id="${w.fromPinId}"]`);
+                const toEl = document.querySelector(`[data-pin-id="${w.toPinId}"]`);
+                if (!fromEl || !toEl) return;
+
+                const p1 = getPinSVGCoords(fromEl);
+                const p2 = getPinSVGCoords(toEl);
+
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("class", "wire");
+                path.setAttribute("d", createDirectionalPath(p1.x, p1.y, fromEl.dataset.dir, p2.x, p2.y, toEl.dataset.dir));
+                path.setAttribute("stroke", w.color);
+                
+                path.addEventListener('mouseenter', () => {
+                    showStatus(`Wire: ${fromEl.dataset.label} ⟷ ${toEl.dataset.label} (Double-click to remove)`);
+                });
+
+                path.addEventListener('dblclick', () => {
+                    ['in1', 'in2', 'in3', 'in4'].forEach(k => {
+                        if (w.fromPinId === `drv-${k}` || w.toPinId === `drv-${k}`) {
+                            pinAssignments[currentMCU][k] = null;
+                        }
+                    });
+                    wires = wires.filter(item => item.id !== w.id);
+                    playSFX('flip');
+                    renderWires();
+                    updateMissionProgress();
+                    showStatus("Wire removed.");
+                });
+
+                wiresLayer.appendChild(path);
+            });
+        }
+
+        function pickWireColor(pin1Id, pin2Id) {
+            const combined = (pin1Id + " " + pin2Id).toLowerCase();
+            if (combined.includes('12v') || combined.includes('5v') || combined.includes('vin') || combined.includes('pos') || combined.includes('3v3')) {
+                return '#ef4444';
+            }
+            if (combined.includes('gnd') || combined.includes('neg')) {
+                return '#a0aec0';
+            }
+            const col = wireColors[colorIndex % wireColors.length];
+            colorIndex++;
+            return col;
+        }
+
+        function connectPins(fromId, toId) {
+            const exists = wires.some(w => 
+                (w.fromPinId === fromId && w.toPinId === toId) || 
+                (w.fromPinId === toId && w.toPinId === fromId)
+            );
+            if (exists) {
+                playSFX('error');
+                showNotification("⚠️ Already connected!");
+                return;
+            }
+            let context = 'common';
+            if (fromId.startsWith('uno-') || toId.startsWith('uno-')) context = 'uno';
+            else if (fromId.startsWith('nano-') || toId.startsWith('nano-')) context = 'nano';
+            else if (fromId.startsWith('esp-') || toId.startsWith('esp-')) context = 'esp';
+
+            wires.push({
+                id: Date.now() + Math.random(),
+                fromPinId: fromId,
+                toPinId: toId,
+                color: pickWireColor(fromId, toId),
+                mcuContext: context
+            });
+            playSFX('wire');
+            renderWires();
+            updateMissionProgress();
+        }
+
+        document.querySelectorAll('.pin').forEach(pin => {
+            pin.addEventListener('mouseenter', () => {
+                if (!activeStartPin) {
+                    if (currentStep === 12 && pin.dataset.pinId === 'drv-gnd') {
+                        showStatus("🪛 Screwdriver tip on Driver GND — Click to release Ground wire!");
+                    } else {
+                        showStatus(pin.dataset.label || "Connection Pin");
+                    }
+                } else {
+                    showStatus(`Connect [${activeStartPin.dataset.label}] to [${pin.dataset.label}]`);
+                }
+            });
+
+            pin.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const clickedId = pin.dataset.pinId;
+
+                if (!activeStartPin) {
+                    if (currentStep === 6 && clickedId === 'drv-in4') {
+                        triggerMotorTest('right', 1);
+                        return;
+                    }
+                    if (currentStep === 7 && clickedId === 'drv-in3') {
+                        triggerMotorTest('right', -1);
+                        return;
+                    }
+                    if (currentStep === 9 && clickedId === 'drv-in2') {
+                        triggerMotorTest('left', 1);
+                        return;
+                    }
+                    if (currentStep === 10 && clickedId === 'drv-in1') {
+                        triggerMotorTest('left', -1);
+                        return;
+                    }
+                    if (currentStep === 11 && clickedId === getActiveMCUVinId()) {
+                        connectPins('drv-5v', clickedId);
+                        showStatus(`Connected Driver 5V ⟷ ${pin.dataset.label}`);
+                        return;
+                    }
+                } else if (activeStartPin.dataset.pinId === 'drv-5v') {
+                    if (currentStep === 6 && clickedId === 'drv-in4') {
+                        cancelTempWire();
+                        triggerMotorTest('right', 1);
+                        return;
+                    }
+                    if (currentStep === 7 && clickedId === 'drv-in3') {
+                        cancelTempWire();
+                        triggerMotorTest('right', -1);
+                        return;
+                    }
+                    if (currentStep === 9 && clickedId === 'drv-in2') {
+                        cancelTempWire();
+                        triggerMotorTest('left', 1);
+                        return;
+                    }
+                    if (currentStep === 10 && clickedId === 'drv-in1') {
+                        cancelTempWire();
+                        triggerMotorTest('left', -1);
+                        return;
+                    }
+                }
+
+                if (!activeStartPin) {
+                    activeStartPin = pin;
+                    pin.classList.add('selected-pin');
+                    const coords = getPinSVGCoords(pin);
+                    tempWire.setAttribute('stroke', (currentStep === 12 && clickedId === 'drv-gnd') ? '#a0aec0' : '#fbbf24');
+                    tempWire.setAttribute('d', `M ${coords.x} ${coords.y} L ${coords.x} ${coords.y}`);
+                    tempWire.style.display = 'block';
+                    playSFX('flip');
+                    updateCursorMode();
+                    updatePointerArrow();
+                    if (currentStep === 12 && clickedId === 'drv-gnd') {
+                        showStatus(`Ground wire active from Driver GND — Now click GND next to VIN on ${getActiveMCUName()}!`);
+                    } else {
+                        showStatus(`Selected: ${pin.dataset.label}`);
+                    }
+                } 
+                else if (activeStartPin === pin) {
+                    cancelTempWire();
+                    updateCursorMode();
+                    updatePointerArrow();
+                    showStatus("Wire cancelled.");
+                } 
+                else {
+                    const fromId = activeStartPin.dataset.pinId;
+                    const toId = pin.dataset.pinId;
+
+                    if ((fromId === 'batt-pos' && toId === 'batt-neg') || (fromId === 'batt-neg' && toId === 'batt-pos')) {
+                        playSFX('error');
+                        showNotification("⚠️ Short Circuit!");
+                        speak("Short circuit!");
+                        cancelTempWire();
+                        updateCursorMode();
+                        updatePointerArrow();
+                        return;
+                    }
+
+                    if ((fromId === 'batt-pos' && toId === 'drv-gnd') || (fromId === 'drv-gnd' && toId === 'batt-pos') ||
+                        (fromId === 'batt-neg' && toId === 'drv-12v') || (fromId === 'drv-12v' && toId === 'batt-neg')) {
+                        playSFX('error');
+                        showNotification("⚠️ Wrong Polarity!");
+                        speak("Wrong polarity!");
+                        cancelTempWire();
+                        updateCursorMode();
+                        updatePointerArrow();
+                        return;
+                    }
+
+                    const startLabel = activeStartPin.dataset.label;
+                    cancelTempWire();
+                    updateCursorMode();
+                    connectPins(fromId, toId);
+                    showStatus(`Connected: ${startLabel} ⟷ ${pin.dataset.label}`);
+                }
+            });
+        });
+
+        function cancelTempWire() {
+            if (activeStartPin) {
+                activeStartPin.classList.remove('selected-pin');
+                activeStartPin = null;
+            }
+            tempWire.style.display = 'none';
+            updateCursorMode();
+        }
+
+        svg.addEventListener('mousemove', (e) => {
+            if (!activeStartPin) return;
+            const mouseSVG = clientToSVG(e.clientX, e.clientY);
+            const startCoords = getPinSVGCoords(activeStartPin);
+            tempWire.setAttribute('d', createDirectionalPath(startCoords.x, startCoords.y, activeStartPin.dataset.dir, mouseSVG.x, mouseSVG.y, 'up'));
+        });
+
+        svg.addEventListener('contextmenu', (e) => {
+            if (activeStartPin) {
+                e.preventDefault();
+                cancelTempWire();
+                updatePointerArrow();
+                showStatus("Wire cancelled.");
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && activeStartPin) {
+                cancelTempWire();
+                updatePointerArrow();
+                showStatus("Wire cancelled.");
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            renderWires();
+            updateMissionProgress();
+        });
+
+        function switchMCU(type, btn) {
+            cancelTempWire();
+            currentMCU = type;
+
+            document.getElementById('mcu-uno').style.display = 'none';
+            document.getElementById('mcu-nano').style.display = 'none';
+            document.getElementById('mcu-esp').style.display = 'none';
+            
+            document.getElementById('mcu-' + type).style.display = 'block';
+
+            document.querySelectorAll('.mcu-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            renderWires();
+            updateMissionProgress();
+            if (currentStep >= 11 && currentStep <= 14) {
+                const promptText = getStepPrompt(currentStep);
+                showStatus(promptText);
+                speak(promptText);
+            }
+        }
+
+        // ================= Interactive Batteries =================
+        const batteriesData = [
+            { id: 1, x: 65, y: 500, startX: 65, startY: 500, flipped: false, inSlot: null },
+            { id: 2, x: 145, y: 500, startX: 145, startY: 500, flipped: false, inSlot: null },
+            { id: 3, x: 225, y: 500, startX: 225, startY: 500, flipped: false, inSlot: null }
+        ];
+
+        const holderOffsetX = 30; 
+        const holderOffsetY = 85;
+        const slotsData = [
+            { id: 0, cx: holderOffsetX + 45, cy: holderOffsetY + 142, reqFlipped: false },
+            { id: 1, cx: holderOffsetX + 115, cy: holderOffsetY + 142, reqFlipped: true },
+            { id: 2, cx: holderOffsetX + 185, cy: holderOffsetY + 142, reqFlipped: false }
+        ];
+
+        const batteriesLayer = document.getElementById('batteries-layer');
+
+        function renderBatteries() {
+            batteriesLayer.innerHTML = '';
+            batteriesData.forEach(batt => {
+                const rotation = batt.flipped ? 180 : 0;
+                const battGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                battGroup.setAttribute("class", "battery draggable");
+                battGroup.setAttribute("transform", `translate(${batt.x}, ${batt.y}) rotate(${rotation})`);
+                battGroup.dataset.id = batt.id;
+
+                battGroup.innerHTML = `
+                    <rect x="-20" y="-64" width="40" height="128" rx="5" fill="#fbbf24" stroke="#d97706" stroke-width="2.5"/>
+                    <rect x="-7" y="-71" width="14" height="8" fill="#9ca3af" rx="2"/>
+                    <rect x="-20" y="28" width="40" height="36" fill="#1f2937" rx="5"/>
+                    <rect x="-20" y="28" width="40" height="16" fill="#1f2937"/>
+                    <text x="0" y="-16" text-anchor="middle" fill="black" font-weight="bold" font-size="26">+</text>
+                    <text x="0" y="53" text-anchor="middle" fill="white" font-weight="bold" font-size="30">-</text>
+                `;
+                
+                battGroup.addEventListener('mousedown', startDrag);
+                batteriesLayer.appendChild(battGroup);
+            });
+        }
+
+        let activeBattery = null;
+        let isDragging = false;
+        let dragMoved = false;
+        let dragOffset = { x: 0, y: 0 };
+
+        function startDrag(evt) {
+            evt.stopPropagation();
+            const id = parseInt(evt.currentTarget.dataset.id);
+            activeBattery = batteriesData.find(b => b.id === id);
+            isDragging = true;
+            dragMoved = false;
+            
+            const mouseSVG = clientToSVG(evt.clientX, evt.clientY);
+            dragOffset.x = mouseSVG.x - activeBattery.x;
+            dragOffset.y = mouseSVG.y - activeBattery.y;
+            
+            if (activeBattery.inSlot !== null) {
+                activeBattery.inSlot = null;
+                updateMissionProgress();
+            }
+        }
+
+        window.addEventListener('mousemove', (evt) => {
+            if (isDragging && activeBattery) {
+                dragMoved = true;
+                const mouseSVG = clientToSVG(evt.clientX, evt.clientY);
+                activeBattery.x = mouseSVG.x - dragOffset.x;
+                activeBattery.y = mouseSVG.y - dragOffset.y;
+                renderBatteries();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (activeBattery) {
+                if (!dragMoved) {
+                    activeBattery.flipped = !activeBattery.flipped;
+                    playSFX('flip');
+                } else {
+                    let snapped = false;
+                    slotsData.forEach(slot => {
+                        if (Math.abs(activeBattery.x - slot.cx) < 36 && Math.abs(activeBattery.y - slot.cy) < 70) {
+                            const slotOccupied = batteriesData.some(b => b.id !== activeBattery.id && b.inSlot === slot.id);
+                            if (slotOccupied) {
+                                playSFX('error');
+                                showNotification("⚠️ Slot occupied!");
+                                activeBattery.x = activeBattery.startX;
+                                activeBattery.y = activeBattery.startY;
+                                snapped = true;
+                                return;
+                            }
+
+                            if (slot.id === 1 && currentStep < 4) {
+                                playSFX('error');
+                                showNotification("⚠️ Connect + and - wires first!");
+                                speak("Connect the wires first.");
+                                activeBattery.x = activeBattery.startX;
+                                activeBattery.y = activeBattery.startY;
+                                snapped = true;
+                                return;
+                            }
+
+                            if (activeBattery.flipped === slot.reqFlipped) {
+                                activeBattery.x = slot.cx;
+                                activeBattery.y = slot.cy;
+                                activeBattery.inSlot = slot.id;
+                                snapped = true;
+                                playSFX('snap');
+                                if (slot.id !== 1) {
+                                    const outerCount = batteriesData.filter(b => b.inSlot === 0 || b.inSlot === 2).length;
+                                    if (outerCount === 1) {
+                                        showStatus("1 of 2 outer batteries inserted.");
+                                        speak("First battery inserted.");
+                                    }
+                                }
+                            } else {
+                                playSFX('error');
+                                showNotification("❌ Wrong Polarity! Click battery to flip.");
+                                speak("Wrong polarity! Click battery to flip.");
+                                activeBattery.x = activeBattery.startX;
+                                activeBattery.y = activeBattery.startY;
+                                snapped = true;
+                            }
+                        }
+                    });
+
+                    if (!snapped) {
+                        activeBattery.x = activeBattery.startX;
+                        activeBattery.y = activeBattery.startY;
+                    }
+                }
+                
+                isDragging = false;
+                activeBattery = null;
+                renderBatteries();
+                updateMissionProgress();
+            }
+        });
+
+        function resetLab() {
+            cancelTempWire();
+            clearTimeout(spinTimeout);
+            stopMotorHum();
+            activeMotorSpin = null;
+            programmingSpin = { right: 0, left: 0 };
+            rightForwardTested = false;
+            rightReverseTested = false;
+            leftForwardTested = false;
+            leftReverseTested = false;
+            ['right-dir-cw', 'right-dir-ccw', 'left-dir-cw', 'left-dir-ccw'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+
+            ['uno', 'nano', 'esp'].forEach(m => {
+                pinAssignments[m] = { in1: null, in2: null, in3: null, in4: null };
+            });
+
+            logicState = { in1: 'L', in2: 'L', in3: 'L', in4: 'L' };
+            savedMotions = [];
+            selectedMotionId = null;
+            renderSavedMotions();
+
+            wires = [];
+            batteriesData.forEach(b => {
+                b.x = b.startX;
+                b.y = b.startY;
+                b.flipped = false;
+                b.inSlot = null;
+            });
+            currentStep = 1;
+            driverPowered = false;
+            renderBatteries();
+            renderWires();
+            updateMissionProgress();
+            const promptText = getStepPrompt(1);
+            showStatus(promptText);
+            speak(promptText);
+        }
+
+        // Initial Render
+        renderBatteries();
+        updateMissionProgress();
+        
+        window.addEventListener('pointerdown', () => {
+            speakCurrentStep();
+        }, { once: true });
+    </script>
+</body>
+</html>

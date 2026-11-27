@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DPDT 6-Pin Switch Circuit Tutor</title>
+  <style>
+    :root {
+      --bg: #1a1b24;
+      --board: #252836;
+      --pos-color: #e63946;
+      --neg-color: #00b4d8;
+      --border-color: #3f4258;
+      --motor-yellow: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      min-height: 100vh;
+      background-color: var(--bg);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      color: #f7fff7;
+    }
+
+    /* Guide Panel */
+    .guide-panel {
+      width: 1050px;
+      background: #2b2d42;
+      border: 2px solid #4a4e69;
+      border-radius: 12px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+      transition: border-color 0.3s, background 0.3s;
+    }
+
+    .guide-panel.error-state {
+      border-color: #ff3366;
+      background: #381e28;
+    }
+
+    .guide-text-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .guide-avatar {
+      font-size: 2rem;
+      animation: pulse 1.5s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.15); }
+    }
+
+    .guide-msg {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffdf00;
+      margin: 0;
+    }
+
+    .guide-panel.error-state .guide-msg {
+      color: #ff4d6d;
+    }
+
+    .guide-sub {
+      font-size: 0.85rem;
+      color: #a0aab2;
+      margin: 2px 0 0 0;
+    }
+
+    .guide-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-speak {
+      background: #3a86ff;
+      border: none;
+      color: white;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-speak:hover { background: #2563eb; }
+
+    .btn-reset {
+      background: #e63946;
+      border: none;
+      color: white;
+      padding: 7px 18px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-reset:hover { background: #d62828; }
+
+    /* Workspace */
+    #workspace {
+      position: relative;
+      width: 1050px;
+      height: 600px;
+      background: var(--board);
+      border-radius: 16px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+      border: 2px solid var(--border-color);
+      overflow: hidden;
+    }
+
+    /* Wires Layer */
+    #wires-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .wire-path {
+      stroke-width: 4.5px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      transition: stroke-width 0.2s, filter 0.2s;
+    }
+
+    .wire-path.neg {
+      stroke: var(--neg-color);
+      filter: drop-shadow(0 0 4px rgba(0, 180, 216, 0.5));
+    }
+
+    .wire-path.pos {
+      stroke: var(--pos-color);
+      filter: drop-shadow(0 0 4px rgba(230, 57, 70, 0.5));
+    }
+
+    .wire-path.wrong-step {
+      stroke: #ff0055 !important;
+      stroke-dasharray: 6 6;
+      animation: dash 0.6s linear infinite;
+      filter: drop-shadow(0 0 10px #ff0055) !important;
+      cursor: pointer;
+      pointer-events: stroke;
+    }
+
+    @keyframes dash {
+      to { stroke-dashoffset: -24; }
+    }
+
+    .temp-wire {
+      stroke-width: 3px;
+      stroke-dasharray: 6 4;
+      stroke-linecap: round;
+      fill: none;
+    }
+
+    /* Guidance Pointer Arrow */
+    .guide-pointer {
+      position: absolute;
+      width: 0; 
+      height: 0; 
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 20px solid #ff0055;
+      filter: drop-shadow(0 0 8px #ff0055);
+      z-index: 50;
+      pointer-events: none;
+      display: none;
+      animation: bounceArrow 0.6s infinite alternate ease-in-out;
+    }
+
+    @keyframes bounceArrow {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-12px); }
+    }
+
+    /* Motor Module Plate */
+    .motor-chassis-plate {
+      position: absolute;
+      left: 60px;
+      top: 90px;
+      width: 240px;
+      height: 360px;
+      background: #532d18;
+      border-radius: 16px;
+      border: 4px solid #7c4224;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.7), 0 10px 25px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Yellow Motion Direction Arrows */
+    .motion-indicator-arrow {
+      position: absolute;
+      left: 14px;
+      top: 155px;
+      width: 44px;
+      height: 190px;
+      display: none;
+      z-index: 20;
+      filter: drop-shadow(0 0 12px #ffdd00);
+      pointer-events: none;
+    }
+
+    .motion-forward {
+      animation: slideForward 0.8s infinite alternate ease-in-out;
+    }
+
+    .motion-backward {
+      animation: slideBackward 0.8s infinite alternate ease-in-out;
+    }
+
+    @keyframes slideForward {
+      0% { transform: translateY(0) scale(0.96); opacity: 0.85; }
+      100% { transform: translateY(-22px) scale(1.04); opacity: 1; }
+    }
+
+    @keyframes slideBackward {
+      0% { transform: translateY(0) scale(0.96); opacity: 0.85; }
+      100% { transform: translateY(22px) scale(1.04); opacity: 1; }
+    }
+
+    .motor-assembly {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wheel {
+      width: 34px;
+      height: 160px;
+      background: #111;
+      border: 3px solid #f77f00;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.6);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tire-thread {
+      width: 100%;
+      height: 9px;
+      background: #333;
+    }
+
+    .wheel.spinning-forward .tire-thread {
+      animation: wheelRollForward 0.2s linear infinite;
+    }
+
+    .wheel.spinning-backward .tire-thread {
+      animation: wheelRollBackward 0.2s linear infinite;
+    }
+
+    @keyframes wheelRollForward {
+      0% { transform: translateY(9px); }
+      100% { transform: translateY(-9px); }
+    }
+
+    @keyframes wheelRollBackward {
+      0% { transform: translateY(-9px); }
+      100% { transform: translateY(9px); }
+    }
+
+    .motor-body {
+      width: 85px;
+      height: 200px;
+      background: #ffd166;
+      border: 3.5px solid #b78a00;
+      border-radius: 10px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #333;
+      font-size: 0.95rem;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.4);
+    }
+
+    .motor-body::before {
+      content: '';
+      position: absolute;
+      top: -14px;
+      width: 36px;
+      height: 14px;
+      background: #adb5bd;
+      border: 2px solid #495057;
+      border-radius: 5px 5px 0 0;
+    }
+
+    .motor-terminals-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 160px;
+    }
+
+    /* Connection Nodes */
+    .node {
+      width: 26px;
+      height: 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.1rem;
+      transition: all 0.2s;
+      z-index: 12;
+    }
+
+    .node-pos {
+      background: rgba(230, 57, 70, 0.25);
+      border: 2px solid var(--pos-color);
+      color: var(--pos-color);
+    }
+
+    .node-neg {
+      background: rgba(0, 180, 216, 0.25);
+      border: 2px solid var(--neg-color);
+      color: var(--neg-color);
+    }
+
+    .node:hover { transform: scale(1.25); }
+
+    .node.selected {
+      transform: scale(1.3);
+      box-shadow: 0 0 15px #fff;
+      background: #fff;
+      color: #000;
+    }
+
+    .node.target-hint, .lever-target-hint {
+      animation: targetGlow 0.8s infinite alternate;
+    }
+
+    @keyframes targetGlow {
+      0% { box-shadow: 0 0 5px #ffdf00; }
+      100% { box-shadow: 0 0 20px #ffdf00, 0 0 35px #ff0055; }
+    }
+
+    /* Battery Component */
+    .battery-wrapper {
+      position: absolute;
+      right: 180px;
+      bottom: 45px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .battery-container {
+      width: 240px;
+      height: 65px;
+      border: 4px solid #06d6a0;
+      border-radius: 8px;
+      display: flex;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+
+    .bat-cell {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #111;
+    }
+
+    .bat-pos { background: #e63946; }
+    .bat-neg { background: #0096c7; }
+
+    /* Switch Component Area */
+    .switch-wrapper-main {
+      position: absolute;
+      right: 90px;
+      top: 80px;
+      display: flex;
+      align-items: center;
+      gap: 75px;
+    }
+
+    /* Switch Block */
+    .switch-block {
+      position: relative;
+      width: 175px;
+      height: 260px;
+      background: #1b1d28;
+      border: 4px solid #3a86ff;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 28px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      z-index: 5;
+    }
+
+    .switch-pin {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #252839;
+      border: 3.5px solid #3a86ff;
+      box-shadow: inset 0 0 8px #000;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.85rem;
+      color: #8d93ab;
+      transition: all 0.2s;
+      z-index: 12;
+    }
+
+    .switch-pin.active {
+      background: #06d6a0;
+      border-color: #fff;
+      color: #111;
+      box-shadow: 0 0 18px #06d6a0;
+    }
+
+    .switch-pin.target-hint {
+      animation: targetGlow 0.8s infinite alternate;
+      border-color: #ffdf00 !important;
+    }
+
+    /* Badges on Pins */
+    .pin-badge {
+      position: absolute;
+      top: -12px;
+      right: -12px;
+      width: 22px;
+      height: 22px;
+      border: 2px solid #fff;
+      color: #fff;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .badge-neg {
+      background: #00b4d8;
+      box-shadow: 0 0 10px #00b4d8;
+    }
+
+    .badge-pos {
+      background: #e63946;
+      box-shadow: 0 0 10px #e63946;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+
+    /* Green Selector Box */
+    .green-selector-box {
+      position: absolute;
+      left: -12px;
+      width: 199px;
+      border: 4px solid #06d6a0;
+      border-radius: 12px;
+      background: rgba(6, 214, 160, 0.1);
+      box-shadow: 0 0 20px rgba(6, 214, 160, 0.45);
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 2;
+    }
+
+    .pos-top {
+      top: 6px;
+      height: 165px;
+    }
+
+    .pos-center {
+      top: 100px;
+      height: 60px;
+    }
+
+    .pos-bottom {
+      top: 100px;
+      height: 155px;
+    }
+
+    /* Internal Linking Lines */
+    #internal-links-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .internal-link-line {
+      stroke: #ffd166;
+      stroke-width: 4.5px;
+      stroke-linecap: round;
+      stroke-dasharray: 6 3;
+      filter: drop-shadow(0 0 6px #ffbe0b);
+      transition: all 0.2s ease;
+    }
+
+    /* Transfer Arrow Lines inside switch */
+    .transfer-arrow-line-neg {
+      stroke: #00b4d8;
+      stroke-width: 5px;
+      fill: none;
+      stroke-dasharray: 6 4;
+      animation: transferDash 0.8s linear infinite;
+      filter: drop-shadow(0 0 8px #00b4d8);
+    }
+
+    .transfer-arrow-line-pos {
+      stroke: #e63946;
+      stroke-width: 5px;
+      fill: none;
+      stroke-dasharray: 6 4;
+      animation: transferDash 0.8s linear infinite;
+      filter: drop-shadow(0 0 8px #e63946);
+    }
+
+    @keyframes transferDash {
+      to { stroke-dashoffset: -20; }
+    }
+
+    /* Lever Spool Unit */
+    .lever-unit {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .lever-chassis {
+      width: 52px;
+      height: 260px;
+      background: #1b1d28;
+      border: 4px solid #3a86ff;
+      border-radius: 12px;
+      position: relative;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .lever-slot {
+      width: 12px;
+      height: 220px;
+      background: #101116;
+      border-radius: 6px;
+      border: 1px solid #3d4154;
+    }
+
+    .levers-svg-container {
+      position: absolute;
+      left: 26px;
+      top: 130px;
+      width: 200px;
+      height: 260px;
+      overflow: visible;
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+
+    .lever-group {
+      cursor: pointer;
+      pointer-events: auto;
+      transition: all 0.2s;
+    }
+
+    .lever-group .arm-line {
+      stroke: #55586d;
+      stroke-width: 6px;
+      stroke-linecap: round;
+      transition: all 0.2s;
+    }
+
+    .lever-group .knob {
+      fill: #222430;
+      stroke: #8d93ab;
+      stroke-width: 3.5px;
+      transition: all 0.2s;
+    }
+
+    .lever-group:hover .arm-line { stroke: #cbd5e1; }
+    .lever-group:hover .knob { stroke: #fff; fill: #3a86ff; }
+
+    .lever-group.active .arm-line {
+      stroke: #fff;
+      stroke-width: 7px;
+      filter: drop-shadow(0 0 8px #3a86ff);
+    }
+
+    .lever-group.active .knob {
+      fill: #3a86ff;
+      stroke: #ffffff;
+      stroke-width: 4px;
+      filter: drop-shadow(0 0 14px #3a86ff);
+    }
+
+    .lever-group.lever-hint .knob {
+      animation: knobFlash 0.7s infinite alternate;
+    }
+
+    @keyframes knobFlash {
+      0% { fill: #ffdf00; filter: drop-shadow(0 0 6px #ffdf00); }
+      100% { fill: #ff0055; filter: drop-shadow(0 0 16px #ff0055); }
+    }
+
+    .hit-area {
+      stroke: transparent;
+      stroke-width: 36px;
+      stroke-linecap: round;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>DPDT 6-Pin Switch Circuit Tutor</h1>
+  </header>
+
+  <!-- Coach / Guidance Panel -->
+  <div class="guide-panel" id="guide-panel">
+    <div class="guide-text-area">
+      <div class="guide-avatar" id="guide-avatar">👨‍🏫</div>
+      <div>
+        <div class="guide-msg" id="guide-title">Welcome! Let's explore the 6-pin switch.</div>
+        <div class="guide-sub" id="guide-desc">Follow the coach instructions step by step.</div>
+      </div>
+    </div>
+    <div class="guide-buttons">
+      <button class="btn-speak" id="btn-repeat">🔊 Repeat Voice</button>
+      <button class="btn-reset" id="clear-btn">Reset Project</button>
+    </div>
+  </div>
+
+  <div id="workspace">
+    <!-- Motion Direction Indicator Arrows -->
+    <svg class="motion-indicator-arrow motion-forward" id="motion-arrow-fwd" viewBox="0 0 44 190">
+      <path d="M 22 4 L 41 46 L 29 46 L 29 184 L 15 184 L 15 46 L 3 46 Z" 
+            fill="#ffdd00" stroke="#111" stroke-width="4" stroke-linejoin="round" />
+    </svg>
+
+    <svg class="motion-indicator-arrow motion-backward" id="motion-arrow-bwd" viewBox="0 0 44 190">
+      <path d="M 22 186 L 3 144 L 15 144 L 15 6 L 29 6 L 29 144 L 41 144 Z" 
+            fill="#ffdd00" stroke="#111" stroke-width="4" stroke-linejoin="round" />
+    </svg>
+
+    <!-- Pointers -->
+    <div id="arrow-1" class="guide-pointer"></div>
+    <div id="arrow-2" class="guide-pointer"></div>
+
+    <!-- External Wiring Layer -->
+    <svg id="wires-layer">
+      <path id="temp-line" class="temp-wire" d=""></path>
+    </svg>
+
+    <!-- Motor Module -->
+    <div class="motor-chassis-plate">
+      <div class="motor-assembly">
+        <div class="wheel" id="main-wheel">
+          <div class="tire-thread"></div><div class="tire-thread"></div>
+          <div class="tire-thread"></div><div class="tire-thread"></div>
+          <div class="tire-thread"></div><div class="tire-thread"></div>
+        </div>
+        <div class="motor-body">MOTOR L</div>
+        <div class="motor-terminals-col">
+          <div class="node node-neg" id="m_neg" data-polarity="neg" data-parent="motor" title="Motor Negative (-)">-</div>
+          <div class="node node-pos" id="m_pos" data-polarity="pos" data-parent="motor" title="Motor Positive (+)">+</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Switch and Lever Assembly -->
+    <div class="switch-wrapper-main">
+      
+      <!-- 6 Pins Body -->
+      <div class="switch-block" id="switch-block">
+        <div class="green-selector-box pos-center" id="selector-box"></div>
+
+        <!-- Internal linking lines -->
+        <svg id="internal-links-svg">
+          <defs>
+            <marker id="arrow-marker-neg" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+              <path d="M 0 0 L 8 4 L 0 8 Z" fill="#00b4d8" />
+            </marker>
+            <marker id="arrow-marker-pos" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+              <path d="M 0 0 L 8 4 L 0 8 Z" fill="#e63946" />
+            </marker>
+          </defs>
+          <line id="link-left" class="internal-link-line" x1="45" y1="130" x2="45" y2="130" style="display: none;" />
+          <line id="link-right" class="internal-link-line" x1="130" y1="130" x2="130" y2="130" style="display: none;" />
+          
+          <!-- Bottom Transfer Arrows (Forward Phase) -->
+          <g id="transfer-group-neg-btm" style="display: none;">
+            <line class="transfer-arrow-line-neg" x1="130" y1="215" x2="130" y2="138" marker-end="url(#arrow-marker-neg)" />
+          </g>
+          <g id="transfer-group-pos-btm" style="display: none;">
+            <line class="transfer-arrow-line-pos" x1="45" y1="215" x2="45" y2="138" marker-end="url(#arrow-marker-pos)" />
+          </g>
+
+          <!-- Top Transfer Arrows (Reverse Phase) -->
+          <g id="transfer-group-pos-top" style="display: none;">
+            <line class="transfer-arrow-line-pos" x1="130" y1="45" x2="130" y2="122" marker-end="url(#arrow-marker-pos)" />
+          </g>
+          <g id="transfer-group-neg-top" style="display: none;">
+            <line class="transfer-arrow-line-neg" x1="45" y1="45" x2="45" y2="122" marker-end="url(#arrow-marker-neg)" />
+          </g>
+        </svg>
+
+        <!-- Top Pins -->
+        <div class="switch-row">
+          <div class="switch-pin" id="pin-1" data-polarity="none" data-parent="switch" title="Terminal 1">
+            1
+            <div class="pin-badge badge-neg" id="badge-pin-1" style="display: none;">-</div>
+          </div>
+          <div class="switch-pin" id="pin-2" data-polarity="none" data-parent="switch" title="Terminal 2">
+            2
+            <div class="pin-badge badge-pos" id="badge-pin-2" style="display: none;">+</div>
+          </div>
+        </div>
+
+        <!-- Middle Pins (Common) -->
+        <div class="switch-row">
+          <div class="switch-pin active" id="pin-3" data-polarity="none" data-parent="switch" title="Terminal 3 (COM 1)">
+            3
+            <div class="pin-badge badge-pos" id="badge-pin-3" style="display: none;">+</div>
+            <div class="pin-badge badge-neg" id="badge-pin-3-neg" style="display: none;">-</div>
+          </div>
+          <div class="switch-pin active" id="pin-4" data-polarity="none" data-parent="switch" title="Terminal 4 (COM 2)">
+            4
+            <div class="pin-badge badge-neg" id="badge-pin-4" style="display: none;">-</div>
+            <div class="pin-badge badge-pos" id="badge-pin-4-pos" style="display: none;">+</div>
+          </div>
+        </div>
+
+        <!-- Bottom Pins -->
+        <div class="switch-row">
+          <div class="switch-pin" id="pin-5" data-polarity="none" data-parent="switch" title="Terminal 5">
+            5
+            <div class="pin-badge badge-pos" id="badge-pin-5" style="display: none;">+</div>
+          </div>
+          <div class="switch-pin" id="pin-6" data-polarity="none" data-parent="switch" title="Terminal 6">
+            6
+            <div class="pin-badge badge-neg" id="badge-pin-6" style="display: none;">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mechanical Lever Spool -->
+      <div class="lever-unit">
+        <div class="lever-chassis">
+          <div class="lever-slot"></div>
+        </div>
+
+        <svg class="levers-svg-container" id="levers-svg">
+          <circle cx="0" cy="130" r="7" fill="#8d93ab" />
+
+          <!-- 1. Top -->
+          <g class="lever-group" id="lever-top" onclick="userSetSwitchPosition('top')">
+            <line class="hit-area" x1="0" y1="130" x2="95" y2="40" />
+            <line class="arm-line" x1="0" y1="130" x2="95" y2="40" />
+            <circle class="knob" cx="95" cy="40" r="14" />
+          </g>
+
+          <!-- 2. Middle -->
+          <g class="lever-group active" id="lever-center" onclick="userSetSwitchPosition('center')">
+            <line class="hit-area" x1="0" y1="130" x2="105" y2="130" />
+            <line class="arm-line" x1="0" y1="130" x2="105" y2="130" />
+            <circle class="knob" cx="105" cy="130" r="14" />
+          </g>
+
+          <!-- 3. Bottom -->
+          <g class="lever-group" id="lever-bottom" onclick="userSetSwitchPosition('bottom')">
+            <line class="hit-area" x1="0" y1="130" x2="95" y2="220" />
+            <line class="arm-line" x1="0" y1="130" x2="95" y2="220" />
+            <circle class="knob" cx="95" cy="220" r="14" />
+          </g>
+        </svg>
+      </div>
+
+    </div>
+
+    <!-- Battery with Wiring Connection Nodes -->
+    <div class="battery-wrapper">
+      <div class="node node-pos" id="bat_pos" data-polarity="pos" data-parent="battery" title="Battery Positive (+)">+</div>
+      <div class="battery-container">
+        <div class="bat-cell bat-pos">+</div>
+        <div class="bat-cell bat-neg">-</div>
+      </div>
+      <div class="node node-neg" id="bat_neg" data-polarity="neg" data-parent="battery" title="Battery Negative (-)">-</div>
+    </div>
+  </div>
+
+  <script>
+    const workspace = document.getElementById('workspace');
+    const wiresLayer = document.getElementById('wires-layer');
+    const tempLine = document.getElementById('temp-line');
+    const clearBtn = document.getElementById('clear-btn');
+    const btnRepeat = document.getElementById('btn-repeat');
+    const mainWheel = document.getElementById('main-wheel');
+    const motionArrowFwd = document.getElementById('motion-arrow-fwd');
+    const motionArrowBwd = document.getElementById('motion-arrow-bwd');
+
+    const guidePanel = document.getElementById('guide-panel');
+    const guideTitle = document.getElementById('guide-title');
+    const guideDesc = document.getElementById('guide-desc');
+    const guideAvatar = document.getElementById('guide-avatar');
+    const arrow1 = document.getElementById('arrow-1');
+    const arrow2 = document.getElementById('arrow-2');
+
+    const selectorBox = document.getElementById('selector-box');
+    const linkLeft = document.getElementById('link-left');
+    const linkRight = document.getElementById('link-right');
+
+    const transferGroupNegBtm = document.getElementById('transfer-group-neg-btm');
+    const transferGroupPosBtm = document.getElementById('transfer-group-pos-btm');
+    const transferGroupNegTop = document.getElementById('transfer-group-neg-top');
+    const transferGroupPosTop = document.getElementById('transfer-group-pos-top');
+
+    const badgePin6 = document.getElementById('badge-pin-6');
+    const badgePin4 = document.getElementById('badge-pin-4');
+    const badgePin5 = document.getElementById('badge-pin-5');
+    const badgePin3 = document.getElementById('badge-pin-3');
+
+    const badgePin2 = document.getElementById('badge-pin-2');
+    const badgePin1 = document.getElementById('badge-pin-1');
+    const badgePin4Pos = document.getElementById('badge-pin-4-pos');
+    const badgePin3Neg = document.getElementById('badge-pin-3-neg');
+
+    const leverTop = document.getElementById('lever-top');
+    const leverCenter = document.getElementById('lever-center');
+    const leverBottom = document.getElementById('lever-bottom');
+
+    const pins = {
+      p1: document.getElementById('pin-1'),
+      p2: document.getElementById('pin-2'),
+      p3: document.getElementById('pin-3'),
+      p4: document.getElementById('pin-4'),
+      p5: document.getElementById('pin-5'),
+      p6: document.getElementById('pin-6')
+    };
+
+    let currentSwitchPos = 'center';
+    let currentStep = 1;
+    let selectedNode = null;
+    let wires = [];
+    let hasBlockingError = false;
+
+    /* ================= Web Audio API & Speech ================= */
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.95;
+      utterance.pitch = 1.05;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function playSuccessSound() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
+      osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.3);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.45);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(now + 0.45);
+    }
+
+    function playErrorSound() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(now + 0.28);
+    }
+
+    function playClickSound() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.06);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.06);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(now + 0.06);
+    }
+
+    /* ================= Switch State Management ================= */
+    function renderSwitchVisuals(pos) {
+      leverTop.classList.remove('active', 'lever-hint');
+      leverCenter.classList.remove('active', 'lever-hint');
+      leverBottom.classList.remove('active', 'lever-hint');
+      selectorBox.className = 'green-selector-box';
+      Object.values(pins).forEach(p => p.classList.remove('active'));
+
+      if (pos === 'top') {
+        leverTop.classList.add('active');
+        selectorBox.classList.add('pos-top');
+        pins.p1.classList.add('active');
+        pins.p2.classList.add('active');
+        pins.p3.classList.add('active');
+        pins.p4.classList.add('active');
+
+        linkLeft.setAttribute('y1', '45');
+        linkLeft.setAttribute('y2', '130');
+        linkRight.setAttribute('y1', '45');
+        linkRight.setAttribute('y2', '130');
+        linkLeft.style.display = 'block';
+        linkRight.style.display = 'block';
+      } 
+      else if (pos === 'bottom') {
+        leverBottom.classList.add('active');
+        selectorBox.classList.add('pos-bottom');
+        pins.p3.classList.add('active');
+        pins.p4.classList.add('active');
+        pins.p5.classList.add('active');
+        pins.p6.classList.add('active');
+
+        linkLeft.setAttribute('y1', '130');
+        linkLeft.setAttribute('y2', '215');
+        linkRight.setAttribute('y1', '130');
+        linkRight.setAttribute('y2', '215');
+        linkLeft.style.display = 'block';
+        linkRight.style.display = 'block';
+      } 
+      else {
+        leverCenter.classList.add('active');
+        selectorBox.classList.add('pos-center');
+        pins.p3.classList.add('active');
+        pins.p4.classList.add('active');
+
+        linkLeft.style.display = 'none';
+        linkRight.style.display = 'none';
+      }
+    }
+
+    /* Update Middle Pin Signs & Motor Status based on complete circuit */
+    function updateCircuitOperationalState(pos) {
+      badgePin3.style.display = 'none';
+      badgePin3Neg.style.display = 'none';
+      badgePin4.style.display = 'none';
+      badgePin4Pos.style.display = 'none';
+
+      transferGroupNegBtm.style.display = 'none';
+      transferGroupPosBtm.style.display = 'none';
+      transferGroupNegTop.style.display = 'none';
+      transferGroupPosTop.style.display = 'none';
+
+      mainWheel.classList.remove('spinning-forward', 'spinning-backward');
+      motionArrowFwd.style.display = 'none';
+      motionArrowBwd.style.display = 'none';
+
+      if (pos === 'bottom') {
+        badgePin3.style.display = 'flex';
+        badgePin4.style.display = 'flex';
+        transferGroupPosBtm.style.display = 'block';
+        transferGroupNegBtm.style.display = 'block';
+
+        mainWheel.classList.add('spinning-forward');
+        motionArrowFwd.style.display = 'block';
+
+        guideTitle.innerText = "Forward: Pin 3 is (+), Pin 4 is (-). Motor runs FORWARD!";
+        guideDesc.innerText = "Current flows from pin 3 (+) to motor positive and pin 4 (-) to motor negative.";
+      } 
+      else if (pos === 'top') {
+        badgePin3Neg.style.display = 'flex';
+        badgePin4Pos.style.display = 'flex';
+        transferGroupNegTop.style.display = 'block';
+        transferGroupPosTop.style.display = 'block';
+
+        mainWheel.classList.add('spinning-backward');
+        motionArrowBwd.style.display = 'block';
+
+        guideTitle.innerText = "Reverse: Pin 3 is (-), Pin 4 is (+). Motor runs BACKWARD!";
+        guideDesc.innerText = "Polarity on middle pins is reversed! Motor rotates in the opposite direction.";
+      } 
+      else {
+        guideTitle.innerText = "Center (OFF): Disconnected. Motor STOPPED!";
+        guideDesc.innerText = "Terminals 3 & 4 have NO voltage. Motor is safely powered off.";
+      }
+    }
+
+    function userSetSwitchPosition(pos) {
+      initAudio();
+      playClickSound();
+
+      if (currentStep === 1) {
+        if (pos === 'bottom') {
+          currentSwitchPos = 'bottom';
+          renderSwitchVisuals('bottom');
+          playSuccessSound();
+          currentStep = 2;
+          guideAvatar.innerText = "👨‍🏫";
+          setTimeout(updateGuidanceUI, 300);
+        } else {
+          renderSwitchVisuals(pos);
+          playErrorSound();
+          guidePanel.classList.add('error-state');
+          guideTitle.innerText = "Move the lever DOWN!";
+          guideDesc.innerText = "Click the bottom position so the middle row connects to the bottom row.";
+          speak("Please pull the lever down to connect the middle row to the bottom row.");
+        }
+      } 
+      else if (currentStep === 6) {
+        if (pos === 'center') {
+          currentSwitchPos = 'center';
+          renderSwitchVisuals('center');
+          playSuccessSound();
+
+          badgePin3.style.display = 'none';
+          badgePin4.style.display = 'none';
+          transferGroupNegBtm.style.display = 'none';
+          transferGroupPosBtm.style.display = 'none';
+
+          mainWheel.classList.remove('spinning-forward', 'spinning-backward');
+          motionArrowFwd.style.display = 'none';
+          motionArrowBwd.style.display = 'none';
+
+          guideAvatar.innerText = "👨‍🏫";
+          guideTitle.innerText = "Terminals 4 & 3 back normal! Motor stopped.";
+          guideDesc.innerText = "Now let's push the switch backward/top to reverse the rotation!";
+          speak("Look, terminals 4 and 3 are back normal again as we disconnect them from positive 5 and negative 6. The motor as a result stopped working.");
+
+          setTimeout(() => {
+            currentStep = 7;
+            updateGuidanceUI();
+          }, 3200);
+        } else {
+          renderSwitchVisuals(pos);
+          playErrorSound();
+          guidePanel.classList.add('error-state');
+          guideTitle.innerText = "Return the switch to the CENTER position!";
+          guideDesc.innerText = "Click the middle lever position to disconnect the circuit.";
+          speak("Please return the switch to the center position.");
+        }
+      } 
+      else if (currentStep === 7) {
+        if (pos === 'top') {
+          currentSwitchPos = 'top';
+          renderSwitchVisuals('top');
+          playSuccessSound();
+          currentStep = 8;
+          setTimeout(updateGuidanceUI, 300);
+        } else {
+          renderSwitchVisuals(pos);
+          playErrorSound();
+          guidePanel.classList.add('error-state');
+          guideTitle.innerText = "Push the lever UP/BACKWARD!";
+          guideDesc.innerText = "Click the top position to engage terminals 1 & 2 with the middle row.";
+          speak("Push the switch backward to the top position.");
+        }
+      }
+      else if (currentStep >= 10) {
+        currentSwitchPos = pos;
+        renderSwitchVisuals(pos);
+        updateCircuitOperationalState(pos);
+
+        if (pos === 'bottom') speak("Forward: Terminal 3 is positive, terminal 4 is negative.");
+        else if (pos === 'top') speak("Reverse: Terminal 3 is negative, terminal 4 is positive.");
+        else speak("Stop: Terminals are disconnected.");
+      }
+      else {
+        currentSwitchPos = pos;
+        renderSwitchVisuals(pos);
+      }
+    }
+
+    /* ================= Guidance UI Controller ================= */
+    function getElementCenter(el) {
+      const wsRect = workspace.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return {
+        x: (rect.left + rect.width / 2) - wsRect.left,
+        y: (rect.top + rect.height / 2) - wsRect.top
+      };
+    }
+
+    function updateGuidanceUI() {
+      document.querySelectorAll('.node, .switch-pin').forEach(n => n.classList.remove('target-hint'));
+      leverBottom.classList.remove('lever-hint');
+      leverCenter.classList.remove('lever-hint');
+      leverTop.classList.remove('lever-hint');
+      arrow1.style.display = 'none';
+      arrow2.style.display = 'none';
+
+      if (hasBlockingError) return;
+      guidePanel.classList.remove('error-state');
+
+      if (currentStep === 1) {
+        guideAvatar.innerText = "👨‍🏫";
+        guideTitle.innerText = "Step 1: Move the lever DOWN to connect middle row to bottom row.";
+        guideDesc.innerText = "Click on the bottom lever position to engage terminals 3 & 4 with 5 & 6.";
+        leverBottom.classList.add('lever-hint');
+
+        const knobPos = getElementCenter(leverBottom.querySelector('.knob'));
+        arrow1.style.display = 'block';
+        arrow1.style.left = (knobPos.x - 12) + 'px';
+        arrow1.style.top = (knobPos.y - 32) + 'px';
+
+        speak("Move the lever down to connect the middle row to the bottom row.");
+      }
+      else if (currentStep === 2) {
+        guideAvatar.innerText = "🔌";
+        guideTitle.innerText = "Step 2: Connect battery Negative (-) to Switch Terminal 6.";
+        guideDesc.innerText = "Click the Blue (-) battery terminal, then click Pin 6 on the switch.";
+
+        document.getElementById('bat_neg').classList.add('target-hint');
+        document.getElementById('pin-6').classList.add('target-hint');
+
+        const p1 = getElementCenter(document.getElementById('bat_neg'));
+        const p2 = getElementCenter(document.getElementById('pin-6'));
+
+        arrow1.style.display = 'block';
+        arrow1.style.left = (p1.x - 12) + 'px';
+        arrow1.style.top = (p1.y - 32) + 'px';
+
+        arrow2.style.display = 'block';
+        arrow2.style.left = (p2.x - 12) + 'px';
+        arrow2.style.top = (p2.y - 32) + 'px';
+
+        speak("Now connect the negative of the battery to terminal 6.");
+      }
+      else if (currentStep === 3) {
+        guideAvatar.innerText = "🔌";
+        guideTitle.innerText = "Step 3: Connect battery Positive (+) to Switch Terminal 5.";
+        guideDesc.innerText = "Click the Red (+) battery terminal, then click Pin 5 on the switch.";
+
+        document.getElementById('bat_pos').classList.add('target-hint');
+        document.getElementById('pin-5').classList.add('target-hint');
+
+        const p1 = getElementCenter(document.getElementById('bat_pos'));
+        const p2 = getElementCenter(document.getElementById('pin-5'));
+
+        arrow1.style.display = 'block';
+        arrow1.style.left = (p1.x - 12) + 'px';
+        arrow1.style.top = (p1.y - 32) + 'px';
+
+        arrow2.style.display = 'block';
+        arrow2.style.left = (p2.x - 12) + 'px';
+        arrow2.style.top = (p2.y - 32) + 'px';
+
+        speak("Now connect the positive of the battery to terminal 5.");
+      }
+      else if (currentStep === 4) {
+        guideAvatar.innerText = "⚙️";
+        guideTitle.innerText = "Step 4: Connect Motor Negative (-) to Switch Terminal 4.";
+        guideDesc.innerText = "Click the Motor Blue (-) terminal, then click Pin 4.";
+
+        document.getElementById('m_neg').classList.add('target-hint');
+        document.getElementById('pin-4').classList.add('target-hint');
+
+        const p1 = getElementCenter(document.getElementById('m_neg'));
+        const p2 = getElementCenter(document.getElementById('pin-4'));
+
+        arrow1.style.display = 'block';
+        arrow1.style.left = (p1.x - 12) + 'px';
+        arrow1.style.top = (p1.y - 32) + 'px';
+
+        arrow2.style.display = 'block';
+        arrow2.style.left = (p2.x - 12) + 'px';
+        arrow2.style.top = (p2.y - 32) + 'px';
+
+        speak("Connect the negative of the motor to terminal 4.");
+      }
+      else if (currentStep === 5) {
+        guideAvatar.innerText = "⚙️";
+        guideTitle.innerText = "Step 5: Connect Motor Positive (+) to Switch Terminal 3.";
+        guideDesc.innerText = "Click the Motor Red (+) terminal, then click Pin 3.";
+
+        document.getElementById('m_pos').classList.add('target-hint');
+        document.getElementById('pin-3').classList.add('target-hint');
+
+        const p1 = getElementCenter(document.getElementById('m_pos'));
+        const p2 = getElementCenter(document.getElementById('pin-3'));
+
+        arrow1.style.display = 'block';
+        arrow1.style.left = (p1.x - 12) + 'px';
+        arrow1.style.top = (p1.y - 32) + 'px';
+
+        arrow2.style.display = 'block';
+        arrow2.style.left = (p2.x - 12) + 'px';
+        arrow2.style.top = (p2.y - 32) + 'px';
+
+        speak("Connect the positive of the motor to terminal 3.");
+      }
+      else if (currentStep === 6) {
+        guideAvatar.innerText = "⏸️";
+        guideTitle.innerText = "Step 6: Return the switch to the CENTER position!";
+        guideDesc.innerText = "Click the center lever position to observe the circuit disconnection.";
+        leverCenter.classList.add('lever-hint');
+
+        const knobPos = getElementCenter(leverCenter.querySelector('.knob'));
+        arrow1.style.display = 'block';
+        arrow1.style.left = (knobPos.x - 12) + 'px';
+        arrow1.style.top = (knobPos.y - 32) + 'px';
+
+        speak("Now, return the switch to the center position.");
+      }
+      else if (currentStep === 7) {
+        guideAvatar.innerText = "🔄";
+        guideTitle.innerText = "Step 7: Push the switch BACKWARD / UP!";
+        guideDesc.innerText = "Click the top lever position to connect the middle row to pins 1 & 2.";
+        leverTop.classList.add('lever-hint');
+
+        const knobPos = getElementCenter(leverTop.querySelector('.knob'));
+        arrow1.style.display = 'block';
+        arrow1.style.left = (knobPos.x - 12) + 'px';
+        arrow1.style.top = (knobPos.y - 32) + 'px';
+
+        speak("Push the switch backward.");
+      }
+      else if (currentStep === 8) {
+        guideAvatar.innerText = "🔌";
+        guideTitle.innerText = "Step 8: Connect battery Positive (+) REVERSE to Terminal 2.";
+        guideDesc.innerText = "Click the Red (+) battery terminal, then click Terminal 2 on the switch.";
+
+        document.getElementById('bat_pos').classList.add('target-hint');
+        document.getElementById('pin-2').classList.add('target-hint');
+
+        const p1 = getElementCenter(document.getElementById('bat_pos'));
+        const p2 = getElementCenter(document.getElementById('pin-2'));
+
+        arrow1.style.display = 'block';
+        arrow1.style.left = (p1.x - 12) + 'px';
+        arrow1.style.top = (p1.y - 32) + 'px';
+
+        arrow2.style.display = 'block';
+        arrow2.style.left = (p2.x - 12) + 'px';
+        arrow2.style.top = (p2.y - 32) + 'px';
+
+        speak("Connect positive reverse this time to 2.");
+      }
+      else if (currentStep === 9) {
+        guideAvatar.innerText = "🔌";
+        guideTitle.innerText = "Step 9: Connect battery Negative (-) REVERSE to Terminal 1.";
+        guideDesc.innerText = "Click the Blue (-) battery terminal, then click Terminal 1 on the switch.";
+
+        document.getElementById('bat_neg').classList.add('target-hint');
+        document.getElementById('pin-1').classList.add('target-hint');
+
+        const p1 = getElementCenter(document.getElementById('bat_neg'));
+        const p2 = getElementCenter(document.getElementById('pin-1'));
+
+        arrow1.style.display = 'block';
+        arrow1.style.left = (p1.x - 12) + 'px';
+        arrow1.style.top = (p1.y - 32) + 'px';
+
+        arrow2.style.display = 'block';
+        arrow2.style.left = (p2.x - 12) + 'px';
+        arrow2.style.top = (p2.y - 32) + 'px';
+
+        speak("Connect negative reverse this time to 1.");
+      }
+      else if (currentStep === 10) {
+        arrow1.style.display = 'none';
+        arrow2.style.display = 'none';
+        guideAvatar.innerText = "🎮";
+        guideTitle.innerText = "🎉 Interactive Mode Unlocked! Move the lever freely (Forward / Stop / Reverse)!";
+        guideDesc.innerText = "Watch the polarity change on middle pins (3 & 4) as you flip the switch between Up, Center, and Down!";
+        updateCircuitOperationalState(currentSwitchPos);
+
+        speak("Awesome! The circuit is complete. You can now freely move the lever to drive the motor forward, stop, or backward, and observe the signs change on the middle pins!");
+      }
+    }
+
+    btnRepeat.addEventListener('click', () => {
+      if (currentStep === 1) speak("Move the lever down to connect the middle row to the bottom row.");
+      else if (currentStep === 2) speak("Connect the negative of the battery to terminal 6.");
+      else if (currentStep === 3) speak("Connect the positive of the battery to terminal 5.");
+      else if (currentStep === 4) speak("Connect the negative of the motor to terminal 4.");
+      else if (currentStep === 5) speak("Connect the positive of the motor to terminal 3.");
+      else if (currentStep === 6) speak("Now, return the switch to the center position.");
+      else if (currentStep === 7) speak("Push the switch backward.");
+      else if (currentStep === 8) speak("Connect positive reverse this time to 2.");
+      else if (currentStep === 9) speak("Connect negative reverse this time to 1.");
+      else if (currentStep >= 10) {
+        if (currentSwitchPos === 'bottom') speak("Forward: Terminal 3 is positive, terminal 4 is negative.");
+        else if (currentSwitchPos === 'top') speak("Reverse: Terminal 3 is negative, terminal 4 is positive.");
+        else speak("Stop: Terminals are disconnected.");
+      }
+    });
+
+    /* ================= Wires & Node Logic ================= */
+    const interactiveElements = document.querySelectorAll('.node, .switch-pin');
+
+    interactiveElements.forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        initAudio();
+
+        if (hasBlockingError) {
+          playErrorSound();
+          speak("Please click the flashing red wire to remove it first.");
+          return;
+        }
+
+        if (currentStep < 2) {
+          playErrorSound();
+          speak("Please move the lever down first.");
+          return;
+        }
+
+        if (currentStep === 6 || currentStep === 7 || currentStep >= 10) {
+          return;
+        }
+
+        const nodeId = el.id;
+
+        if (!selectedNode) {
+          selectedNode = nodeId;
+          el.classList.add('selected');
+          const isNeg = el.classList.contains('node-neg') || el.dataset.polarity === 'neg';
+          tempLine.style.stroke = isNeg ? 'var(--neg-color)' : 'var(--pos-color)';
+        } else if (selectedNode === nodeId) {
+          el.classList.remove('selected');
+          selectedNode = null;
+          tempLine.setAttribute('d', '');
+        } else {
+          const first = selectedNode;
+          const second = nodeId;
+          document.getElementById(first).classList.remove('selected');
+          selectedNode = null;
+          tempLine.setAttribute('d', '');
+
+          const isStep2Target = (first === 'bat_neg' && second === 'pin-6') || (first === 'pin-6' && second === 'bat_neg');
+          const isStep3Target = (first === 'bat_pos' && second === 'pin-5') || (first === 'pin-5' && second === 'bat_pos');
+          const isStep4Target = (first === 'm_neg' && second === 'pin-4') || (first === 'pin-4' && second === 'm_neg');
+          const isStep5Target = (first === 'm_pos' && second === 'pin-3') || (first === 'pin-3' && second === 'm_pos');
+          const isStep8Target = (first === 'bat_pos' && second === 'pin-2') || (first === 'pin-2' && second === 'bat_pos');
+          const isStep9Target = (first === 'bat_neg' && second === 'pin-1') || (first === 'pin-1' && second === 'bat_neg');
+
+          if (currentStep === 2 && isStep2Target) {
+            playSuccessSound();
+            addWire(first, second, false, 'neg');
+            badgePin6.style.display = 'flex';
+
+            setTimeout(() => {
+              transferGroupNegBtm.style.display = 'block';
+              badgePin4.style.display = 'flex';
+              guideAvatar.innerText = "🌟";
+              guideTitle.innerText = "The negative of the battery transfers to 6 then 4!";
+              guideDesc.innerText = "Notice the negative charge on Pin 6 flowing internally to COM Pin 4.";
+              speak("The negative of the battery transfers to 6 then 4.");
+
+              setTimeout(() => {
+                currentStep = 3;
+                updateGuidanceUI();
+              }, 2800);
+            }, 600);
+
+          } else if (currentStep === 3 && isStep3Target) {
+            playSuccessSound();
+            addWire(first, second, false, 'pos');
+            badgePin5.style.display = 'flex';
+
+            setTimeout(() => {
+              transferGroupPosBtm.style.display = 'block';
+              badgePin3.style.display = 'flex';
+              guideAvatar.innerText = "🌟";
+              guideTitle.innerText = "The positive of the battery transfers to 5 then 3!";
+              guideDesc.innerText = "Notice the positive charge on Pin 5 flowing internally to COM Pin 3.";
+              speak("The positive of the battery transfers to 5 then 3.");
+
+              setTimeout(() => {
+                currentStep = 4;
+                updateGuidanceUI();
+              }, 2800);
+            }, 600);
+
+          } else if (currentStep === 4 && isStep4Target) {
+            playSuccessSound();
+            addWire(first, second, false, 'neg');
+            currentStep = 5;
+            setTimeout(updateGuidanceUI, 400);
+
+          } else if (currentStep === 5 && isStep5Target) {
+            playSuccessSound();
+            addWire(first, second, false, 'pos');
+            
+            mainWheel.classList.add('spinning-forward');
+            motionArrowFwd.style.display = 'block';
+            guideAvatar.innerText = "🚀";
+            guideTitle.innerText = "Motor rotates FORWARD!";
+            guideDesc.innerText = "Terminal 4 is Negative and Terminal 3 is Positive. The motor spins forward.";
+            speak("Awesome! The motor rotates forward!");
+
+            setTimeout(() => {
+              currentStep = 6;
+              updateGuidanceUI();
+            }, 2600);
+
+          } else if (currentStep === 8 && isStep8Target) {
+            playSuccessSound();
+            addWire(first, second, false, 'pos');
+            badgePin2.style.display = 'flex';
+
+            setTimeout(() => {
+              transferGroupPosTop.style.display = 'block';
+              badgePin4Pos.style.display = 'flex';
+              currentStep = 9;
+              updateGuidanceUI();
+            }, 500);
+
+          } else if (currentStep === 9 && isStep9Target) {
+            playSuccessSound();
+            addWire(first, second, false, 'neg');
+            badgePin1.style.display = 'flex';
+
+            setTimeout(() => {
+              transferGroupNegTop.style.display = 'block';
+              badgePin3Neg.style.display = 'flex';
+              currentStep = 10;
+              updateGuidanceUI();
+            }, 500);
+
+          } else {
+            playErrorSound();
+            hasBlockingError = true;
+            guidePanel.classList.add('error-state');
+            guideAvatar.innerText = "⚠️";
+            guideTitle.innerText = "❌ Incorrect Wire Connected!";
+            guideDesc.innerText = "Please follow the coach target connection. Click the flashing wire to remove it.";
+            
+            addWire(first, second, true, 'wrong-step');
+            speak("Incorrect connection. Please follow the instructions and remove the flashing wire.");
+          }
+        }
+      });
+    });
+
+    function generateGeometricPath(nodeA, nodeB) {
+      const pA = getElementCenter(document.getElementById(nodeA));
+      const pB = getElementCenter(document.getElementById(nodeB));
+      
+      // Reverse Battery (+) to Pin 2: Wide arc around the right and top
+      if ((nodeA === 'bat_pos' && nodeB === 'pin-2') || (nodeA === 'pin-2' && nodeB === 'bat_pos')) {
+        const start = (nodeA === 'bat_pos') ? pA : pB;
+        const target = (nodeA === 'bat_pos') ? pB : pA;
+        return `M ${start.x} ${start.y} C ${start.x + 190} ${start.y - 180}, ${target.x + 120} ${target.y - 120}, ${target.x} ${target.y}`;
+      }
+
+      // Reverse Battery (-) to Pin 1: Wide arc looping high over the switch block
+      if ((nodeA === 'bat_neg' && nodeB === 'pin-1') || (nodeA === 'pin-1' && nodeB === 'bat_neg')) {
+        const start = (nodeA === 'bat_neg') ? pA : pB;
+        const target = (nodeA === 'bat_neg') ? pB : pA;
+        return `M ${start.x} ${start.y} C ${start.x + 220} ${start.y - 260}, ${target.x - 70} ${target.y - 120}, ${target.x} ${target.y}`;
+      }
+
+      // Motor to switch middle pins
+      if ((nodeA.startsWith('m_') && nodeB.startsWith('pin-')) || (nodeB.startsWith('m_') && nodeA.startsWith('pin-'))) {
+        const midX = (pA.x + pB.x) / 2;
+        const midY = Math.min(pA.y, pB.y) - 45;
+        return `M ${pA.x} ${pA.y} Q ${midX} ${midY}, ${pB.x} ${pB.y}`;
+      }
+
+      // Default bottom battery connections
+      const midY = Math.max(pA.y, pB.y) + 45;
+      return `M ${pA.x} ${pA.y} C ${pA.x} ${midY}, ${pB.x} ${midY}, ${pB.x} ${pB.y}`;
+    }
+
+    function addWire(nodeA, nodeB, isError = false, type = 'neg') {
+      const wireType = isError ? 'wrong-step' : type;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('class', `wire-path ${wireType}`);
+      path.setAttribute('d', generateGeometricPath(nodeA, nodeB));
+
+      const wireData = {
+        id: 'wire_' + Date.now(),
+        from: nodeA,
+        to: nodeB,
+        isError: isError,
+        element: path
+      };
+
+      if (isError) {
+        path.addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeWire(wireData.id);
+        });
+      }
+
+      wiresLayer.appendChild(path);
+      wires.push(wireData);
+    }
+
+    function removeWire(wireId) {
+      const idx = wires.findIndex(w => w.id === wireId);
+      if (idx !== -1) {
+        wires[idx].element.remove();
+        wires.splice(idx, 1);
+        hasBlockingError = false;
+        updateGuidanceUI();
+      }
+    }
+
+    workspace.addEventListener('mousemove', (e) => {
+      if (!selectedNode || hasBlockingError) return;
+      const wsRect = workspace.getBoundingClientRect();
+      const p1 = getElementCenter(document.getElementById(selectedNode));
+      const curX = e.clientX - wsRect.left;
+      const curY = e.clientY - wsRect.top;
+      tempLine.setAttribute('d', `M ${p1.x} ${p1.y} L ${curX} ${curY}`);
+    });
+
+    workspace.addEventListener('click', () => {
+      if (selectedNode) {
+        document.getElementById(selectedNode).classList.remove('selected');
+        selectedNode = null;
+        tempLine.setAttribute('d', '');
+      }
+    });
+
+    /* ================= Reset ================= */
+    clearBtn.addEventListener('click', () => {
+      wires.forEach(w => w.element.remove());
+      wires = [];
+      hasBlockingError = false;
+      currentStep = 1;
+      currentSwitchPos = 'center';
+      renderSwitchVisuals('center');
+
+      mainWheel.classList.remove('spinning-forward', 'spinning-backward');
+      motionArrowFwd.style.display = 'none';
+      motionArrowBwd.style.display = 'none';
+
+      badgePin6.style.display = 'none';
+      badgePin4.style.display = 'none';
+      transferGroupNegBtm.style.display = 'none';
+
+      badgePin5.style.display = 'none';
+      badgePin3.style.display = 'none';
+      transferGroupPosBtm.style.display = 'none';
+
+      badgePin2.style.display = 'none';
+      badgePin1.style.display = 'none';
+      badgePin4Pos.style.display = 'none';
+      badgePin3Neg.style.display = 'none';
+      transferGroupPosTop.style.display = 'none';
+      transferGroupNegTop.style.display = 'none';
+
+      if (selectedNode) {
+        document.getElementById(selectedNode).classList.remove('selected');
+        selectedNode = null;
+      }
+      tempLine.setAttribute('d', '');
+      updateGuidanceUI();
+    });
+
+    window.addEventListener('load', () => {
+      renderSwitchVisuals('center');
+      updateGuidanceUI();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Home STEM Lab - RoboPlanet</title>
+  <style>
+    :root {
+      --bg: #090d16; --panel: #131d31; --card-bg: #1c2a47; --card-hover: #26395f;
+      --accent: #38bdf8; --neon-yellow: #fde047; --neon-green: #22c55e; --neon-red: #ef4444;
+      --border: #334155; --text: #f8fafc;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; user-select: none; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
+
+    /* الشريط العلوي */
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel); padding: 8px 20px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .btn-main {
+      background: var(--accent); color: #000; border: none; padding: 10px 22px;
+      border-radius: 8px; font-size: 15px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4); transition: 0.15s;
+    }
+    .btn-main:active { transform: scale(0.96); }
+
+    /* هوية الأكاديمية */
+    .brand-container {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .brand-title {
+      font-size: 17px; font-weight: 900; color: var(--neon-yellow);
+      text-shadow: 0 0 12px rgba(253, 224, 71, 0.4);
+      letter-spacing: 0.5px;
+    }
+    .brand-phone {
+      font-size: 14px; font-weight: 800; color: var(--accent);
+      direction: ltr; font-family: monospace; letter-spacing: 1px;
+    }
+
+    /* تقسيم الشاشة الأساسي */
+    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .section-box {
+      background: var(--panel); border: 2px solid var(--border); border-radius: 14px;
+      padding: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+    .section-title {
+      margin: 0 0 12px; font-size: 17px; color: var(--accent); font-weight: 800;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* شبكة البطاقات الرسومية للاختيار */
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+      gap: 8px; margin-bottom: 12px;
+    }
+    .item-card {
+      background: var(--card-bg); border: 2px solid #334155; border-radius: 10px;
+      padding: 8px 4px; text-align: center; cursor: pointer; transition: 0.15s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .item-card:hover { background: var(--card-hover); border-color: #64748b; }
+    .item-card.active {
+      background: #0284c7; border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      transform: translateY(-2px);
+    }
+    .item-card .icon { font-size: 26px; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; height: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+    .item-card .label { font-size: 11px; font-weight: bold; color: #f1f5f9; line-height: 1.2; }
+
+    /* لوحات الإعدادات والأرقام الكبيرة */
+    .params-container {
+      background: #0b1120; border-radius: 10px; border: 1px solid var(--border);
+      padding: 12px; margin-top: 10px;
+    }
+    .digital-readout {
+      display: flex; justify-content: space-around; align-items: center; margin-bottom: 10px;
+      background: #1e293b; padding: 8px; border-radius: 8px; border: 1px solid #475569;
+    }
+    .readout-box { text-align: center; }
+    .readout-title { font-size: 11px; color: #94a3b8; font-weight: bold; }
+    .readout-val {
+      font-size: 28px; font-weight: 900; color: var(--neon-yellow);
+      text-shadow: 0 0 10px rgba(253, 224, 71, 0.5); line-height: 1.2;
+    }
+
+    /* صناديق الشروط والتوهج النشط */
+    .inputs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .input-group {
+      background: #182235; border: 2px solid #334155; padding: 10px; border-radius: 10px;
+      transition: all 0.25s ease; opacity: 0.5;
+    }
+    .input-group.active-true-box {
+      border-color: #22c55e !important;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.6), inset 0 0 8px rgba(34, 197, 94, 0.2);
+      opacity: 1 !important;
+      transform: scale(1.02);
+    }
+    .input-group.active-false-box {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.6), inset 0 0 8px rgba(239, 68, 68, 0.2);
+      opacity: 1 !important;
+      transform: scale(1.02);
+    }
+
+    .input-label { font-size: 11px; font-weight: bold; color: #cbd5e1; margin-bottom: 4px; display: block; }
+    .big-num-input, select.big-select {
+      width: 100%; font-size: 20px; font-weight: 900; color: var(--neon-yellow);
+      background: #090d16; border: 2px solid #3b82f6; border-radius: 6px; padding: 4px 8px;
+      text-align: center; outline: none;
+    }
+    .big-num-input:focus, select.big-select:focus { border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    /* شارات الحالة */
+    .badge-lg {
+      display: inline-block; padding: 4px 14px; border-radius: 6px; font-size: 15px;
+      font-weight: 900; letter-spacing: 1px;
+    }
+    .bg-true { background: rgba(34,197,94,0.25); color: #4ade80; border: 2px solid #22c55e; }
+    .bg-false { background: rgba(239,68,68,0.25); color: #f87171; border: 2px solid #ef4444; }
+
+    /* منطقة المحاكاة والرينج */
+    .sim-box {
+      margin-top: 12px; background: var(--panel); border: 2px solid var(--border);
+      border-radius: 14px; padding: 12px;
+    }
+    .range-box { direction: ltr; margin: 20px 0 10px; }
+    .range-labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 900; color: #94a3b8; }
+    .range-bar {
+      position: relative; height: 16px; border-radius: 8px; margin-top: 4px;
+      background: linear-gradient(to right, #22c55e 50%, #ef4444 50%); border: 1px solid #475569;
+    }
+    .marker-set {
+      position: absolute; top: -8px; bottom: -8px; width: 5px; background: var(--accent);
+      transform: translateX(-50%); border-radius: 3px; z-index: 5;
+    }
+    .marker-set-lbl {
+      position: absolute; top: -20px; transform: translateX(-50%); font-size: 11px;
+      font-weight: 900; color: var(--accent); white-space: nowrap;
+    }
+    .marker-cur {
+      position: absolute; top: -6px; width: 16px; height: 26px; background: #ffffff;
+      border: 2px solid #000; transform: translateX(-50%); border-radius: 4px; z-index: 10;
+      box-shadow: 0 0 10px rgba(255,255,255,0.9);
+    }
+
+    .canvas-container { display: flex; flex-direction: column; align-items: center; margin-top: 10px; }
+    
+    /* دوران ريشة المروحة الدقيق حول المركز */
+    .fan-spin {
+      animation: spinCenter 0.4s linear infinite;
+      transform-origin: 0px 0px;
+    }
+    @keyframes spinCenter {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* توهج شمس اللوح الشمسي */
+    @keyframes sunPulse {
+      0% { transform: scale(1); filter: drop-shadow(0 0 2px #fde047); }
+      50% { transform: scale(1.08); filter: drop-shadow(0 0 8px #f59e0b); }
+      100% { transform: scale(1); filter: drop-shadow(0 0 2px #fde047); }
+    }
+    .sun-glow {
+      transform-origin: 265px 35px;
+      animation: sunPulse 2s ease-in-out infinite;
+    }
+
+    .solar-hud {
+      display: flex; gap: 15px; font-size: 13px; background: #0b1120; padding: 6px 14px;
+      border-radius: 6px; border: 1px solid var(--border); margin-bottom: 5px; font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شريط الاتصال والهوية -->
+  <div class="top-bar">
+    <div style="font-size:15px; min-width: 140px;">
+      <strong>المنفذ: </strong>
+      <span id="connState" style="color:var(--neon-red); font-weight:bold;">غير متصل</span>
+    </div>
+
+    <div class="brand-container">
+      <div class="brand-title">🤖 روبو بلانيت | Roboplanet</div>
+      <div class="brand-phone">📞 01016378901</div>
+    </div>
+
+    <button class="btn-main" id="btnConnect" onclick="playSound('click'); toggleConnect();">اتصال بالأردوينو (COM)</button>
+  </div>
+
+  <div class="main-grid">
+    <!-- 1. كائن الحساس -->
+    <div class="section-box">
+      <div class="section-title"><span>📡</span> 1. اختر الحساس (Sensor)</div>
+      
+      <div class="cards-grid" id="sensorCards">
+        <div class="item-card" onclick="selectSensor(0)">
+          <div class="icon">💨</div>
+          <div class="label">الدخان</div>
+        </div>
+        <div class="item-card" onclick="selectSensor(1)">
+          <div class="icon">💧</div>
+          <div class="label">الماء</div>
+        </div>
+        <div class="item-card" onclick="selectSensor(2)">
+          <div class="icon">🎙️</div>
+          <div class="label">الصوت</div>
+        </div>
+        <div class="item-card" onclick="selectSensor(3)">
+          <div class="icon">🔥</div>
+          <div class="label">اللهب</div>
+        </div>
+        <div class="item-card" onclick="selectSensor(4)">
+          <div class="icon">
+            <svg width="30" height="26" viewBox="0 0 30 26">
+              <rect x="5" y="10" width="20" height="14" rx="2" fill="#047857" stroke="#10b981" stroke-width="1.5"/>
+              <rect x="7" y="2" width="6" height="8" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+              <rect x="17" y="2" width="6" height="8" rx="2" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="label">الحركة (IR)</div>
+        </div>
+        <div class="item-card" onclick="selectSensor(5)">
+          <div class="icon">
+            <svg width="34" height="24" viewBox="0 0 34 24">
+              <rect x="1" y="2" width="32" height="20" rx="3" fill="#0284c7" stroke="#38bdf8" stroke-width="1.5"/>
+              <circle cx="9" cy="12" r="5" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>
+              <circle cx="9" cy="12" r="2" fill="#64748b"/>
+              <circle cx="25" cy="12" r="5" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>
+              <circle cx="25" cy="12" r="2" fill="#64748b"/>
+            </svg>
+          </div>
+          <div class="label">المسافة</div>
+        </div>
+        <div class="item-card" onclick="selectSensor(6)">
+          <div class="icon">☀️</div>
+          <div class="label">الشمس (LDR)</div>
+        </div>
+      </div>
+
+      <div id="sensorSettings" class="params-container" style="display:none;">
+        <div class="digital-readout">
+          <div class="readout-box">
+            <div class="readout-title">القراءة اللحظية</div>
+            <div class="readout-val" id="rawValDisplay">0</div>
+          </div>
+          <div class="readout-box">
+            <div class="readout-title">الحالة</div>
+            <div id="sensorStateBadge" class="badge-lg bg-false" style="margin-top:4px;">FALSE</div>
+          </div>
+        </div>
+
+        <div id="setPointContainer">
+          <label class="input-label">قيمة الهدف (Setpoint):</label>
+          <input type="number" id="sensorSetVal" class="big-num-input" value="300" oninput="updateRangeVisuals(); autoSync();">
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. كائن المخرجات -->
+    <div class="section-box">
+      <div class="section-title"><span>⚡</span> 2. اختر المشغل (Output)</div>
+      
+      <div class="cards-grid" id="outputCards">
+        <div class="item-card" onclick="selectOutput(0)">
+          <div class="icon">💡</div>
+          <div class="label">إضاءة الباب</div>
+        </div>
+        <div class="item-card" onclick="selectOutput(1)">
+          <div class="icon">🚦</div>
+          <div class="label">إشارة المرور</div>
+        </div>
+        <div class="item-card" onclick="selectOutput(2)">
+          <div class="icon">🚪</div>
+          <div class="label">باب البيت</div>
+        </div>
+        <div class="item-card" onclick="selectOutput(3)">
+          <div class="icon">🚧</div>
+          <div class="label">البوابة</div>
+        </div>
+        <div class="item-card" onclick="selectOutput(4)">
+          <div class="icon">
+            <svg width="34" height="28" viewBox="0 0 34 28">
+              <circle cx="27" cy="6" r="3" fill="#fde047"/>
+              <line x1="27" y1="1" x2="27" y2="3" stroke="#f59e0b" stroke-width="1.2"/>
+              <line x1="31" y1="3" x2="29.5" y2="4.5" stroke="#f59e0b" stroke-width="1.2"/>
+              <line x1="32" y1="6" x2="30" y2="6" stroke="#f59e0b" stroke-width="1.2"/>
+              <ellipse cx="14" cy="22" rx="7" ry="3" fill="#334155" stroke="#64748b" stroke-width="1"/>
+              <line x1="14" y1="14" x2="14" y2="21" stroke="#64748b" stroke-width="2"/>
+              <path d="M5,10 Q14,18 23,10" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M5,10 Q14,18 23,10" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="label">اللوح الشمسي</div>
+        </div>
+        <!-- رسمة أيقونة المضخة الواقعية بالأعلى (Side View مجسم) -->
+        <div class="item-card" onclick="selectOutput(5)">
+          <div class="icon">
+            <svg width="34" height="28" viewBox="0 0 34 28">
+              <!-- الفوهة العلوية -->
+              <path d="M9,7 L9,11 L13,11 L13,7 Z" fill="#38bdf8"/>
+              <!-- الرأس الأمامي الأزرق للمضخة -->
+              <rect x="5" y="11" width="11" height="12" rx="2" fill="#0284c7" stroke="#38bdf8" stroke-width="1.2"/>
+              <!-- جسم الموتور الخلفي رمادي بخطوط تهوية -->
+              <rect x="16" y="12" width="14" height="10" rx="1.5" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+              <line x1="19" y1="14" x2="19" y2="20" stroke="#475569" stroke-width="1"/>
+              <line x1="22" y1="14" x2="22" y2="20" stroke="#475569" stroke-width="1"/>
+              <line x1="25" y1="14" x2="25" y2="20" stroke="#475569" stroke-width="1"/>
+              <!-- قاعدة التثبيت -->
+              <rect x="6" y="23" width="22" height="2" fill="#64748b"/>
+            </svg>
+          </div>
+          <div class="label">المضخة</div>
+        </div>
+        <div class="item-card" onclick="selectOutput(6)">
+          <div class="icon">🔔</div>
+          <div class="label">الإنذار</div>
+        </div>
+      </div>
+
+      <div id="outputConfigArea" class="params-container" style="display:none;">
+        <div class="inputs-row">
+          <div id="boxTrue" class="input-group">
+            <span class="input-label" style="color:#4ade80; font-size:12px;">في حالة التفعيل (TRUE)</span>
+            <div id="outSettingsTrue"></div>
+          </div>
+          <div id="boxFalse" class="input-group">
+            <span class="input-label" style="color:#f87171; font-size:12px;">في حالة الهدوء (FALSE)</span>
+            <div id="outSettingsFalse"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. منطقة المحاكاة التفاعلية -->
+  <div class="sim-box">
+    <div class="section-title"><span>🎮</span> 3. شاشة المحاكاة المباشرة</div>
+    
+    <div id="solarHud" class="solar-hud" style="display:none;">
+      <div>LDR1: <span id="hudLdr1" style="color:var(--neon-yellow);">0</span></div>
+      <div>LDR2: <span id="hudLdr2" style="color:var(--neon-yellow);">0</span></div>
+      <div>الزاوية: <span id="hudSolarAngle" style="color:var(--accent);">70°</span></div>
+    </div>
+
+    <div id="rangeWrapper" class="range-box" style="display:none;">
+      <div class="range-labels">
+        <span id="rangeMin">0</span>
+        <span id="rangeMax">1023</span>
+      </div>
+      <div class="range-bar" id="gradientBar">
+        <div id="markerSet" class="marker-set" style="left:30%;">
+          <span class="marker-set-lbl">الهدف: <span id="lblSetVal">300</span></span>
+        </div>
+        <div id="markerCur" class="marker-cur" style="left:0%;"></div>
+      </div>
+    </div>
+
+    <div class="canvas-container">
+      <svg width="340" height="145" viewBox="0 0 340 145" style="background:#0b1120; border-radius:10px; border:2px solid var(--border);">
+        <!-- ليدات الباب -->
+        <g id="simLed" style="display:none;">
+          <circle cx="140" cy="50" r="20" id="ledBulb1" fill="#334155" stroke="#fff" stroke-width="2"/>
+          <circle cx="200" cy="50" r="20" id="ledBulb2" fill="#334155" stroke="#fff" stroke-width="2"/>
+          <text x="170" y="95" fill="#fff" text-anchor="middle" font-size="12" font-weight="bold">Door LEDs</text>
+          <text x="170" y="125" id="ledCounterLabel" fill="var(--neon-yellow)" text-anchor="middle" font-size="14" font-weight="900">تكرار: 0 / 0</text>
+        </g>
+        
+        <!-- السيرفو القياسي -->
+        <g id="simServo" style="display:none;">
+          <circle cx="170" cy="75" r="12" fill="#64748b"/>
+          <line id="servoArm" x1="170" y1="75" x2="230" y2="75" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+          <text x="170" y="125" id="servoLabel" fill="var(--neon-yellow)" text-anchor="middle" font-size="14" font-weight="900">الزاوية: 0°</text>
+        </g>
+
+        <!-- اللوح الشمسي -->
+        <g id="simSolarTracking" style="display:none;">
+          <g class="sun-glow">
+            <polygon points="265,22 268,30 277,31 270,37 272,46 265,41 258,46 260,37 253,31 262,30" fill="#fde047"/>
+            <circle cx="265" cy="34" r="6" fill="#f59e0b"/>
+          </g>
+          <ellipse cx="170" cy="95" rx="20" ry="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+          <circle cx="170" cy="90" r="7" fill="#475569"/>
+          <g id="solarArcGroup" transform="rotate(-20 170 90)">
+            <path d="M125,50 Q170,78 215,50" fill="none" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
+            <path d="M125,50 Q170,78 215,50" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <line x1="150" y1="62" x2="150" y2="70" stroke="#f8fafc" stroke-width="1.5"/>
+            <line x1="170" y1="64" x2="170" y2="72" stroke="#f8fafc" stroke-width="1.5"/>
+            <line x1="190" y1="62" x2="190" y2="70" stroke="#f8fafc" stroke-width="1.5"/>
+            <line x1="170" y1="70" x2="170" y2="90" stroke="#64748b" stroke-width="4"/>
+          </g>
+          <text x="170" y="125" id="solarAngleLabel" fill="var(--neon-yellow)" text-anchor="middle" font-size="14" font-weight="900">اللوح الشمسي: 70°</text>
+        </g>
+
+        <!-- إشارة المرور -->
+        <g id="simTraffic" style="display:none;">
+          <rect x="70" y="25" width="80" height="36" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+          <circle cx="86" cy="43" r="9" id="trRed" fill="#334155"/>
+          <circle cx="110" cy="43" r="9" id="trYel" fill="#334155"/>
+          <circle cx="134" cy="43" r="9" id="trGrn" fill="#334155"/>
+          <polygon points="210,35 230,25 230,61 210,51" fill="#64748b"/>
+          <path id="smallBzWave" d="M238,33 Q248,43 238,53" stroke="#f59e0b" stroke-width="2" fill="none" opacity="0"/>
+          <text x="170" y="110" id="trModeLabel" fill="var(--neon-yellow)" text-anchor="middle" font-size="13" font-weight="900">Traffic: OFF</text>
+        </g>
+        
+        <!-- مضخة الماء (دائرة وبداخلها مروحة + تدور حول المركز بدقة) -->
+        <g id="simPump" style="display:none;">
+          <g transform="translate(170, 55)">
+            <!-- الدائرة المحيطة بالمروحة -->
+            <circle cx="0" cy="0" r="30" fill="#131d31" stroke="#38bdf8" stroke-width="3"/>
+            <!-- ريشة المروحة على شكل + تدور حول المركز (0,0) -->
+            <g id="pumpBlades">
+              <line x1="0" y1="-26" x2="0" y2="26" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+              <line x1="-26" y1="0" x2="26" y2="0" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="0" cy="0" r="5" fill="#fde047"/>
+            </g>
+          </g>
+          <text x="170" y="125" fill="var(--neon-yellow)" text-anchor="middle" font-size="13" font-weight="900">طلمبة الماء</text>
+        </g>
+
+        <!-- بزر موسيقي -->
+        <g id="simBuzzer" style="display:none;">
+          <polygon points="140,45 170,30 170,80 140,65" fill="#64748b"/>
+          <path id="buzzerSoundWave" d="M180,40 Q195,55 180,70" stroke="#f59e0b" stroke-width="3" fill="none" opacity="0"/>
+          <text x="170" y="110" fill="var(--neon-yellow)" text-anchor="middle" font-size="13" font-weight="900">جهاز الإنذار</text>
+          <text x="170" y="130" id="buzzerCounterLabel" fill="var(--neon-yellow)" text-anchor="middle" font-size="13" font-weight="900">تكرار: 0 / 0</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    let port, reader;
+    let selectedSensorIdx = -1, selectedOutputIdx = -1;
+    let currentRaw = 0, currentRangeMax = 1023;
+    let lastKnownState = null;
+    let trafficInterval = null, ledBlinkTimeout = null, buzzerBlinkTimeout = null;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      const now = audioCtx.currentTime;
+      if (type === 'click') {
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.05);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } else if (type === 'chime') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.15);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+    }
+
+    async function toggleConnect() {
+      if (port) {
+        await reader.cancel();
+        await port.close();
+        port = null;
+        document.getElementById('connState').textContent = 'غير متصل';
+        document.getElementById('connState').style.color = 'var(--neon-red)';
+        document.getElementById('btnConnect').textContent = 'اتصال بالأردوينو (COM)';
+        return;
+      }
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 9600 });
+        document.getElementById('connState').textContent = 'متصل';
+        document.getElementById('connState').style.color = 'var(--neon-green)';
+        document.getElementById('btnConnect').textContent = 'فصل الاتصال';
+        playSound('chime');
+        autoSync();
+        readLoop();
+      } catch (err) {
+        alert('خطأ في الاتصال: ' + err.message);
+      }
+    }
+
+    async function readLoop() {
+      const textDecoder = new TextDecoderStream();
+      port.readable.pipeTo(textDecoder.writable);
+      reader = textDecoder.readable.getReader();
+      let buf = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          buf += value;
+          let lines = buf.split('\n');
+          buf = lines.pop();
+          for (let line of lines) parseIncomingTelemetry(line.trim());
+        }
+      }
+    }
+
+    function parseIncomingTelemetry(line) {
+      if (!line.startsWith('{') || !line.endsWith('}')) return;
+      try {
+        const data = JSON.parse(line);
+        currentRaw = Math.round(data.raw);
+        document.getElementById('rawValDisplay').textContent = currentRaw;
+        
+        if (data.l1 !== undefined) document.getElementById('hudLdr1').textContent = data.l1;
+        if (data.l2 !== undefined) document.getElementById('hudLdr2').textContent = data.l2;
+        
+        if (data.sa !== undefined) {
+          document.getElementById('hudSolarAngle').textContent = data.sa + '°';
+          if (selectedOutputIdx === 4) {
+            updateSolarVisual(data.sa);
+          }
+        }
+
+        const isTrue = (data.st === 1);
+        const badge = document.getElementById('sensorStateBadge');
+        badge.textContent = isTrue ? 'TRUE' : 'FALSE';
+        badge.className = 'badge-lg ' + (isTrue ? 'bg-true' : 'bg-false');
+
+        updateActiveConditionBox(isTrue);
+        updateRangeVisuals();
+
+        if (lastKnownState !== isTrue) {
+          lastKnownState = isTrue;
+          if (isTrue) playSound('chime');
+          triggerSimulatedOutput(isTrue);
+        }
+      } catch(e) {}
+    }
+
+    function updateActiveConditionBox(isTrue) {
+      const bTrue = document.getElementById('boxTrue');
+      const bFalse = document.getElementById('boxFalse');
+      if (!bTrue || !bFalse) return;
+
+      if (isTrue) {
+        bTrue.classList.add('active-true-box');
+        bFalse.classList.remove('active-false-box');
+      } else {
+        bFalse.classList.add('active-false-box');
+        bTrue.classList.remove('active-true-box');
+      }
+    }
+
+    function selectSensor(idx) {
+      playSound('click');
+      selectedSensorIdx = idx;
+      
+      const cards = document.querySelectorAll('#sensorCards .item-card');
+      cards.forEach((c, i) => c.classList.toggle('active', i === idx));
+
+      const setArea = document.getElementById('sensorSettings');
+      const rWrap = document.getElementById('rangeWrapper');
+      const container = document.getElementById('setPointContainer');
+      const sHud = document.getElementById('solarHud');
+
+      sHud.style.display = (idx === 6) ? 'flex' : 'none';
+      setArea.style.display = 'block';
+      rWrap.style.display = 'block';
+
+      if (idx === 3 || idx === 4) {
+        currentRangeMax = 1;
+        container.innerHTML = `<label class="input-label">قيمة الهدف (0 أو 1):</label>
+                               <select id="sensorSetVal" class="big-select" onchange="playSound('click'); updateRangeVisuals(); autoSync();">
+                                 <option value="0">0 (رصد / Active)</option>
+                                 <option value="1">1 (طبيعي / Clear)</option>
+                               </select>`;
+      } else {
+        currentRangeMax = (idx === 5) ? 250 : 1023;
+        container.innerHTML = `<label class="input-label">قيمة الهدف (Setpoint):</label>
+                               <input type="number" id="sensorSetVal" class="big-num-input" value="${idx===5?30:300}" oninput="updateRangeVisuals(); autoSync();">`;
+      }
+
+      document.getElementById('rangeMin').textContent = "0";
+      document.getElementById('rangeMax').textContent = currentRangeMax;
+      updateRangeVisuals();
+      autoSync();
+    }
+
+    function selectOutput(idx) {
+      playSound('click');
+      selectedOutputIdx = idx;
+
+      const cards = document.querySelectorAll('#outputCards .item-card');
+      cards.forEach((c, i) => c.classList.toggle('active', i === idx));
+
+      const cfgArea = document.getElementById('outputConfigArea');
+      const trueDiv = document.getElementById('outSettingsTrue');
+      const falseDiv = document.getElementById('outSettingsFalse');
+
+      cfgArea.style.display = 'block';
+      hideAllSimIcons();
+
+      if (idx === 0) { // Door LEDs
+        trueDiv.innerHTML = `<label class="input-label">الحالة:</label><select id="t_led_st" class="big-select" onchange="autoSync()"><option value="1">تشغيل (High)</option><option value="0">إطفاء (Low)</option></select><label class="input-label">تكرار:</label><input type="number" id="t_led_rep" class="big-num-input" value="1" oninput="autoSync()"><label class="input-label">تأخير (ms):</label><input type="number" id="t_led_del" class="big-num-input" value="3000" oninput="autoSync()">`;
+        falseDiv.innerHTML = `<label class="input-label">الحالة:</label><select id="f_led_st" class="big-select" onchange="autoSync()"><option value="0">إطفاء (Low)</option><option value="1">تشغيل (High)</option></select><label class="input-label">تكرار:</label><input type="number" id="f_led_rep" class="big-num-input" value="1" oninput="autoSync()"><label class="input-label">تأخير (ms):</label><input type="number" id="f_led_del" class="big-num-input" value="100" oninput="autoSync()">`;
+        document.getElementById('simLed').style.display = 'block';
+      } else if (idx === 1) { // Traffic
+        trueDiv.innerHTML = `<label class="input-label">النمط:</label><select id="t_tr_m" class="big-select" onchange="autoSync()"><option value="1" selected>إنذار (Alarm)</option><option value="0">تتابعي (Loop)</option><option value="2">إطفاء (Low)</option></select><label class="input-label">تأخير (ms):</label><input type="number" id="t_tr_del" class="big-num-input" value="800" oninput="autoSync()">`;
+        falseDiv.innerHTML = `<label class="input-label">النمط:</label><select id="f_tr_m" class="big-select" onchange="autoSync()"><option value="0" selected>تتابعي (Loop)</option><option value="2">إطفاء (Low)</option><option value="1">إنذار (Alarm)</option></select>`;
+        document.getElementById('simTraffic').style.display = 'block';
+      } else if (idx === 2) { // Door Servo D5
+        trueDiv.innerHTML = `<label class="input-label">زاوية الفتح:</label><input type="number" id="t_ang" class="big-num-input" value="0" oninput="autoSync()"><label class="input-label">وقت الفتح (ms):</label><input type="number" id="t_s_del" class="big-num-input" value="2000" oninput="autoSync()">`;
+        falseDiv.innerHTML = `<label class="input-label">زاوية الإغلاق:</label><input type="number" id="f_ang" class="big-num-input" value="90" oninput="autoSync()">`;
+        document.getElementById('simServo').style.display = 'block';
+      } else if (idx === 3) { // Gate Servo D6
+        trueDiv.innerHTML = `<label class="input-label">زاوية الفتح:</label><input type="number" id="t_ang" class="big-num-input" value="0" oninput="autoSync()"><label class="input-label">وقت الفتح (ms):</label><input type="number" id="t_s_del" class="big-num-input" value="2000" oninput="autoSync()">`;
+        falseDiv.innerHTML = `<label class="input-label">زاوية الإغلاق:</label><input type="number" id="f_ang" class="big-num-input" value="90" oninput="autoSync()">`;
+        document.getElementById('simServo').style.display = 'block';
+      } else if (idx === 4) { // Solar D4
+        trueDiv.innerHTML = `<label class="input-label">خطوة الدوران (DA):</label><input type="number" id="t_da" class="big-num-input" value="5" oninput="autoSync()">`;
+        falseDiv.innerHTML = `<div style="font-size:12px; color:#94a3b8; padding-top:15px; font-weight:bold;">فصل السيرفو تلقائياً</div>`;
+        document.getElementById('simSolarTracking').style.display = 'block';
+      } else if (idx === 5) { // Pump
+        trueDiv.innerHTML = `<label class="input-label">الحالة:</label><select id="t_pump_st" class="big-select" onchange="autoSync()"><option value="1">تشغيل (ON)</option><option value="0">إيقاف (OFF)</option></select>`;
+        falseDiv.innerHTML = `<label class="input-label">الحالة:</label><select id="f_pump_st" class="big-select" onchange="autoSync()"><option value="0">إيقاف (OFF)</option><option value="1">تشغيل (ON)</option></select>`;
+        document.getElementById('simPump').style.display = 'block';
+      } else if (idx === 6) { // Buzzer
+        trueDiv.innerHTML = `<label class="input-label">النغمة (1-5):</label><input type="number" id="t_tone" class="big-num-input" value="3" min="1" max="5" oninput="autoSync()"><label class="input-label">تكرار:</label><input type="number" id="t_bz_rep" class="big-num-input" value="1" oninput="autoSync()"><label class="input-label">تأخير (ms):</label><input type="number" id="t_bz_del" class="big-num-input" value="3000" oninput="autoSync()">`;
+        falseDiv.innerHTML = `<label class="input-label">النغمة:</label><input type="number" id="f_tone" class="big-num-input" value="0" oninput="autoSync()">`;
+        document.getElementById('simBuzzer').style.display = 'block';
+      }
+      updateActiveConditionBox(false);
+      autoSync();
+    }
+
+    function hideAllSimIcons() {
+      ['simLed', 'simServo', 'simSolarTracking', 'simTraffic', 'simPump', 'simBuzzer'].forEach(id => document.getElementById(id).style.display = 'none');
+      clearInterval(trafficInterval);
+      clearTimeout(ledBlinkTimeout);
+      clearInterval(ledBlinkTimeout);
+      clearTimeout(buzzerBlinkTimeout);
+      clearInterval(buzzerBlinkTimeout);
+    }
+
+    function updateRangeVisuals() {
+      const setVal = parseFloat(document.getElementById('sensorSetVal')?.value) || 0;
+      document.getElementById('lblSetVal').textContent = setVal;
+
+      const setPct = Math.min(100, Math.max(0, (setVal / currentRangeMax) * 100));
+      const curPct = Math.min(100, Math.max(0, (currentRaw / currentRangeMax) * 100));
+
+      document.getElementById('gradientBar').style.background = `linear-gradient(to right, #22c55e 0%, #22c55e ${setPct}%, #ef4444 ${setPct}%, #ef4444 100%)`;
+      document.getElementById('markerSet').style.left = setPct + '%';
+      document.getElementById('markerCur').style.left = curPct + '%';
+    }
+
+    function updateServoAngleVisual(ang, prefix) {
+      const rad = (ang * Math.PI) / 180;
+      const x2 = 170 + 60 * Math.cos(rad);
+      const y2 = 75 - 60 * Math.sin(rad);
+      document.getElementById('servoArm').setAttribute('x2', x2);
+      document.getElementById('servoArm').setAttribute('y2', y2);
+      document.getElementById('servoLabel').textContent = `${prefix}${ang}°`;
+    }
+
+    function updateSolarVisual(ang) {
+      const rot = ang - 90;
+      const arc = document.getElementById('solarArcGroup');
+      if (arc) arc.setAttribute('transform', `rotate(${rot} 170 90)`);
+      const lbl = document.getElementById('solarAngleLabel');
+      if (lbl) lbl.textContent = `اللوح الشمسي: ${ang}°`;
+    }
+
+    // المنطق الدقيق لمزامنة المحاكاة فورياً مع الأردوينو
+    function triggerSimulatedOutput(isTrue) {
+      // 1. Door LEDs
+      if (selectedOutputIdx === 0) {
+        const rep = Math.max(1, parseInt(document.getElementById('t_led_rep')?.value || 1));
+        const del = Math.max(50, parseInt(document.getElementById('t_led_del')?.value || 500));
+        const b1 = document.getElementById('ledBulb1'), b2 = document.getElementById('ledBulb2');
+        const counterLbl = document.getElementById('ledCounterLabel');
+        
+        clearTimeout(ledBlinkTimeout);
+        clearInterval(ledBlinkTimeout);
+
+        if (isTrue) {
+          b1.setAttribute('fill', '#fde047');
+          b2.setAttribute('fill', '#fde047');
+          counterLbl.textContent = 'تكرار: 1 / ' + rep;
+
+          if (rep === 1) {
+            ledBlinkTimeout = setTimeout(() => {
+              if (!lastKnownState) {
+                b1.setAttribute('fill', '#334155');
+                b2.setAttribute('fill', '#334155');
+                counterLbl.textContent = 'تكرار: 0 / 0';
+              }
+            }, del);
+          } else {
+            let count = 1;
+            ledBlinkTimeout = setInterval(() => {
+              const isOn = (count % 2 === 0);
+              b1.setAttribute('fill', isOn ? '#fde047' : '#334155');
+              b2.setAttribute('fill', isOn ? '#fde047' : '#334155');
+
+              const currentRep = Math.floor(count / 2) + 1;
+              counterLbl.textContent = `تكرار: ${Math.min(currentRep, rep)} / ${rep}`;
+
+              count++;
+              if (count >= rep * 2) {
+                clearInterval(ledBlinkTimeout);
+                b1.setAttribute('fill', '#334155');
+                b2.setAttribute('fill', '#334155');
+              }
+            }, del);
+          }
+        } else {
+          b1.setAttribute('fill', '#334155');
+          b2.setAttribute('fill', '#334155');
+          counterLbl.textContent = 'تكرار: 0 / 0';
+        }
+      } 
+      // 2. Traffic Light
+      else if (selectedOutputIdx === 1) {
+        const mode = parseInt(isTrue ? (document.getElementById('t_tr_m')?.value || 1) : (document.getElementById('f_tr_m')?.value || 0));
+        const del = Math.max(100, parseInt(document.getElementById('t_tr_del')?.value || 800));
+        const r = document.getElementById('trRed'), y = document.getElementById('trYel'), g = document.getElementById('trGrn'), w = document.getElementById('smallBzWave');
+        const lbl = document.getElementById('trModeLabel');
+        clearInterval(trafficInterval);
+
+        if (mode === 2) {
+          r.setAttribute('fill', '#334155'); y.setAttribute('fill', '#334155'); g.setAttribute('fill', '#334155');
+          w.setAttribute('opacity', '0');
+          lbl.textContent = 'Traffic: OFF';
+        } else if (mode === 1) {
+          lbl.textContent = 'Traffic: ALARM';
+          r.setAttribute('fill', '#ef4444');
+          y.setAttribute('fill', '#fde047');
+          g.setAttribute('fill', '#22c55e');
+          w.setAttribute('opacity', '1');
+
+          let state = true;
+          trafficInterval = setInterval(() => {
+            state = !state;
+            r.setAttribute('fill', state ? '#ef4444' : '#334155');
+            y.setAttribute('fill', state ? '#fde047' : '#334155');
+            g.setAttribute('fill', state ? '#22c55e' : '#334155');
+            w.setAttribute('opacity', state ? '1' : '0');
+          }, del);
+        } else if (mode === 0) {
+          lbl.textContent = 'Traffic: LOOP';
+          r.setAttribute('fill', '#ef4444');
+          y.setAttribute('fill', '#334155');
+          g.setAttribute('fill', '#334155');
+
+          let step = 1;
+          trafficInterval = setInterval(() => {
+            r.setAttribute('fill', step === 0 ? '#ef4444' : '#334155');
+            y.setAttribute('fill', step === 1 ? '#fde047' : '#334155');
+            g.setAttribute('fill', step === 2 ? '#22c55e' : '#334155');
+            step = (step + 1) % 3;
+          }, del);
+        }
+      } 
+      // 3. Servos (Door / Gate)
+      else if (selectedOutputIdx === 2 || selectedOutputIdx === 3) {
+        let ang = isTrue ? parseFloat(document.getElementById('t_ang')?.value || 0) : parseFloat(document.getElementById('f_ang')?.value || 90);
+        updateServoAngleVisual(ang, selectedOutputIdx === 2 ? "باب البيت: " : "البوابة: ");
+      } 
+      // 4. Solar Servo
+      else if (selectedOutputIdx === 4) {
+        // يتم التحديث عبر التيليمتري مباشرة
+      }
+      // 5. Pump (دوران المروحة في مركز الدائرة)
+      else if (selectedOutputIdx === 5) {
+        const blades = document.getElementById('pumpBlades');
+        if (blades) {
+          if (isTrue) blades.classList.add('fan-spin');
+          else blades.classList.remove('fan-spin');
+        }
+      } 
+      // 6. Music Buzzer
+      else if (selectedOutputIdx === 6) {
+        const wave = document.getElementById('buzzerSoundWave');
+        const counterLbl = document.getElementById('buzzerCounterLabel');
+        const rep = Math.max(1, parseInt(document.getElementById('t_bz_rep')?.value || 1));
+        const del = Math.max(50, parseInt(document.getElementById('t_bz_del')?.value || 300));
+        
+        clearTimeout(buzzerBlinkTimeout);
+        clearInterval(buzzerBlinkTimeout);
+
+        if (isTrue) {
+          wave.setAttribute('opacity', '1');
+          if (counterLbl) counterLbl.textContent = 'تكرار: 1 / ' + rep;
+
+          if (rep === 1) {
+            buzzerBlinkTimeout = setTimeout(() => {
+              if (!lastKnownState) {
+                wave.setAttribute('opacity', '0');
+                if (counterLbl) counterLbl.textContent = 'تكرار: 0 / 0';
+              }
+            }, del);
+          } else {
+            let count = 1;
+            buzzerBlinkTimeout = setInterval(() => {
+              const isOn = (count % 2 === 0);
+              wave.setAttribute('opacity', isOn ? '1' : '0');
+
+              const currentRep = Math.floor(count / 2) + 1;
+              if (counterLbl) counterLbl.textContent = `تكرار: ${Math.min(currentRep, rep)} / ${rep}`;
+
+              count++;
+              if (count >= rep * 2) {
+                clearInterval(buzzerBlinkTimeout);
+                wave.setAttribute('opacity', '0');
+              }
+            }, del);
+          }
+        } else {
+          wave.setAttribute('opacity', '0');
+          if (counterLbl) counterLbl.textContent = 'تكرار: 0 / 0';
+        }
+      }
+    }
+
+    async function autoSync() {
+      if (!port || !port.writable || selectedSensorIdx === -1 || selectedOutputIdx === -1) return;
+      const s = selectedSensorIdx;
+      const o = selectedOutputIdx;
+      const setVal = parseFloat(document.getElementById('sensorSetVal')?.value) || 0;
+
+      let payload = { sIdx: s, oIdx: o, set: setVal, tP1: 0, tP2: 0, tP3: 0, fP1: 0, fP2: 0 };
+
+      if (o === 0) {
+        payload.tP1 = parseInt(document.getElementById('t_led_st')?.value || 1);
+        payload.tP2 = parseInt(document.getElementById('t_led_del')?.value || 500);
+        payload.tP3 = Math.max(1, parseInt(document.getElementById('t_led_rep')?.value || 1));
+        payload.fP1 = parseInt(document.getElementById('f_led_st')?.value || 0);
+      } else if (o === 1) {
+        payload.tP1 = parseInt(document.getElementById('t_tr_m')?.value || 1);
+        payload.tP2 = parseInt(document.getElementById('t_tr_del')?.value || 800);
+        payload.fP1 = parseInt(document.getElementById('f_tr_m')?.value || 0);
+      } else if (o === 2 || o === 3) {
+        payload.tP1 = parseInt(document.getElementById('t_ang')?.value || 0);
+        payload.tP2 = parseInt(document.getElementById('t_s_del')?.value || 2000);
+        payload.fP1 = parseInt(document.getElementById('f_ang')?.value || 90);
+      } else if (o === 4) {
+        payload.tP1 = parseInt(document.getElementById('t_da')?.value || 5);
+      } else if (o === 5) {
+        payload.tP1 = parseInt(document.getElementById('t_pump_st')?.value || 1);
+        payload.fP1 = parseInt(document.getElementById('f_pump_st')?.value || 0);
+      } else if (o === 6) {
+        payload.tP1 = parseInt(document.getElementById('t_tone')?.value || 3);
+        payload.tP2 = parseInt(document.getElementById('t_bz_del')?.value || 300);
+        payload.tP3 = Math.max(1, parseInt(document.getElementById('t_bz_rep')?.value || 1));
+      }
+
+      const cmd = `CFG:${JSON.stringify(payload)}\n`;
+      const writer = port.writable.getWriter();
+      await writer.write(new TextEncoder().encode(cmd));
+      writer.releaseLock();
+    }
+  </script>
+</body>
+</html>

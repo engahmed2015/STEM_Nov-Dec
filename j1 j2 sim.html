@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Electronics Lab - Engineer Aya Ashraf</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap');
+
+  :root {
+    --bg: #eef4ff;
+    --panel: #ffffff;
+    --primary: #2864dc;
+    --primary-dark: #172b54;
+    --text: #17233d;
+    --muted: #63718a;
+    --border: #dce6f7;
+    --good-bg: #e7f8ef;
+    --good-text: #087347;
+    --bad-bg: #fff3e4;
+    --bad-text: #925000;
+    --danger-bg: #fee2e2;
+    --danger-text: #b91c1c;
+  }
+
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cairo', Tahoma, Arial, sans-serif;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: linear-gradient(135deg, #172b54 0%, #244382 100%);
+    color: white;
+    text-align: center;
+    padding: 20px 16px;
+    box-shadow: 0 4px 15px rgba(23, 43, 84, 0.15);
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 900;
+    letter-spacing: 0.5px;
+  }
+
+  header p {
+    margin: 0;
+    color: #dce8ff;
+    font-size: 15px;
+  }
+
+  .brand {
+    display: inline-block;
+    background: rgba(255, 220, 121, 0.15);
+    border: 1px solid rgba(255, 220, 121, 0.4);
+    color: #ffdc79;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  main {
+    max-width: 1050px;
+    margin: 18px auto;
+    padding: 0 12px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(30, 58, 95, 0.06);
+  }
+
+  .tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    border: 0;
+    border-radius: 12px;
+    padding: 10px 15px;
+    background: #e8efff;
+    color: #20478f;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s, box-shadow 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(32, 71, 143, 0.15); }
+  button:active { transform: translateY(0); }
+  button.primary { background: var(--primary); color: white; }
+  button.primary:hover { background: #1d52bd; }
+  button.danger { background: #fff0e8; color: #a94c16; }
+  button.danger:hover { background: #ffe2d1; }
+
+  #status {
+    text-align: center;
+    padding: 14px;
+    border-radius: 12px;
+    background: #eef4ff;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 14px;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+  }
+
+  #status.good {
+    background: var(--good-bg);
+    color: var(--good-text);
+    border-color: #a7f3d0;
+  }
+
+  #status.bad {
+    background: var(--bad-bg);
+    color: var(--bad-text);
+    border-color: #fde68a;
+  }
+
+  #status.danger-alert {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border-color: #fca5a5;
+    animation: pulseAlert 0.6s ease-in-out 2;
+  }
+
+  @keyframes pulseAlert {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+  }
+
+  #work {
+    position: relative;
+    min-height: 390px;
+    overflow: hidden;
+    border: 2px dashed #c7d7f0;
+    border-radius: 16px;
+    padding: 20px;
+    background-color: #fbfdff;
+    background-image: radial-gradient(#d7e2f2 1.2px, transparent 1.2px);
+    background-size: 20px 20px;
+    transition: background-color 0.3s, border-color 0.3s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #work.short-circuit-bg {
+    background-color: #fff5f5;
+    border-color: #ef4444;
+    animation: shakeBoard 0.5s cubic-bezier(.36,.07,.19,.97) both;
+  }
+
+  @keyframes shakeBoard {
+    10%, 90% { transform: translate3d(-2px, 0, 0); }
+    20%, 80% { transform: translate3d(4px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+    40%, 60% { transform: translate3d(6px, 0, 0); }
+  }
+
+  #parts {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    z-index: 2;
+  }
+
+  .part {
+    position: absolute;
+    width: 162px;
+    min-height: 182px;
+    padding: 10px 10px 12px;
+    text-align: center;
+    background: white;
+    border: 2px solid #dbe4f1;
+    border-radius: 16px;
+    box-shadow: 0 6px 16px rgba(27, 53, 80, 0.09);
+    transition: border-color 0.3s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: grab;
+    touch-action: none;
+    transform-origin: center center;
+  }
+
+  .part:active, .part.dragging-card {
+    cursor: grabbing;
+    z-index: 10;
+    box-shadow: 0 14px 28px rgba(23, 43, 84, 0.22);
+  }
+
+  .part-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .part h3 {
+    font-size: 13px;
+    margin: 0;
+    color: #1e293b;
+    flex: 1;
+    text-align: right;
+  }
+
+  .rotate-btn {
+    padding: 4px 8px;
+    min-width: 30px;
+    min-height: 30px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 14px;
+    border: 1px solid #cbd5e1;
+    box-shadow: none;
+  }
+
+  .rotate-btn:hover {
+    background: #e2e8f0;
+    transform: rotate(45deg);
+  }
+
+  .part.error-part {
+    border-color: #ef4444;
+    background: #fef2f2;
+  }
+
+  .part h3 {
+    font-size: 14px;
+    margin: 0 0 8px;
+    color: #1e293b;
+  }
+
+  .symbol {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .symbol svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* SVG Animations */
+  .led-glow {
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .led-on .led-glow {
+    opacity: 1;
+  }
+  .led-on .led-dome {
+    fill: #ff2a2a;
+  }
+
+  .buzzer-waves {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .buzzer-on .buzzer-waves {
+    opacity: 1;
+    animation: wavePulse 0.4s infinite alternate;
+  }
+  .buzzer-on .buzzer-body {
+    animation: vibrate 0.1s infinite;
+  }
+  @keyframes wavePulse {
+    from { transform: scale(0.95); opacity: 0.6; }
+    to { transform: scale(1.08); opacity: 1; }
+  }
+  @keyframes vibrate {
+    25% { transform: translateX(-1.5px); }
+    75% { transform: translateX(1.5px); }
+  }
+
+  .motor-rotor {
+    transform-origin: 36px 40px;
+  }
+  .motor-on .motor-rotor {
+    animation: spin 0.45s linear infinite;
+  }
+  .motor-on.reverse .motor-rotor {
+    animation: spinRev 0.45s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes spinRev { to { transform: rotate(-360deg); } }
+
+  /* Battery Explosion Effect */
+  .boom-graphic {
+    display: none;
+  }
+  .exploded .normal-bat {
+    display: none;
+  }
+  .exploded .boom-graphic {
+    display: block;
+    animation: popBoom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+  @keyframes popBoom {
+    0% { transform: scale(0.3); opacity: 0; }
+    70% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .terminals {
+    display: flex;
+    justify-content: space-around;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  /* تخطيط رأسي لأطراف المفتاح بعد لفه 90 درجة */
+  .switch-vertical-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 4px 0;
+  }
+
+  .switch-vertical-box .symbol {
+    height: 68px;
+    width: 100%;
+  }
+
+  .switch-vertical-box .terminal {
+    min-width: 82px;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .terminal {
+    font-size: 12px;
+    padding: 8px 10px;
+    background: white;
+    border: 2.5px solid #64748b;
+    border-radius: 22px;
+    min-width: 56px;
+    min-height: 44px;
+    position: relative;
+    z-index: 6;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    color: #1e293b;
+    touch-action: none;
+  }
+
+  .pos { border-color: #ef4444; color: #b91c1c; }
+  .neg { border-color: #334155; color: #0f172a; }
+  
+  .terminal.selected {
+    background: #fef08a;
+    outline: 3px solid #eab308;
+    transform: scale(1.08);
+  }
+
+  #wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .wire {
+    fill: none;
+    stroke-linecap: round;
+    transition: stroke 0.3s;
+  }
+
+  .wire.short-wire {
+    stroke: #ef4444 !important;
+    stroke-dasharray: 8 6;
+    animation: dashFlow 0.3s linear infinite;
+  }
+
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -14; }
+  }
+
+  .legend {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 12px;
+    line-height: 1.9;
+  }
+
+  .bilingual-sub {
+    display: block;
+    font-size: 0.85em;
+    opacity: 0.88;
+    font-weight: 600;
+  }
+
+  .tip {
+    background: #fffbeb;
+    padding: 12px 14px;
+    border-right: 4px solid #f59e0b;
+    border-radius: 10px;
+    line-height: 1.8;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+
+  .warning-box {
+    background: #fef2f2;
+    padding: 12px 14px;
+    border-right: 4px solid #ef4444;
+    border-radius: 10px;
+    line-height: 1.8;
+    margin-top: 10px;
+    font-size: 13.5px;
+    color: #7f1d1d;
+  }
+
+  h2 {
+    font-size: 18px;
+    margin: 0 0 12px;
+    color: var(--primary-dark);
+  }
+
+  ul {
+    padding-right: 20px;
+    margin: 0 0 10px;
+  }
+
+  li {
+    line-height: 1.9;
+    font-size: 14.5px;
+  }
+
+  .small {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin: 0;
+  }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  @media (max-width: 540px) {
+    header { padding: 14px 10px; }
+    main { margin: 10px auto; padding: 0 8px; }
+    .panel { padding: 12px; border-radius: 14px; }
+    #work { padding: 10px 6px; min-height: 410px; }
+    #parts { min-height: 390px; }
+    .part { width: 144px; min-height: 165px; padding: 8px 6px; }
+    .terminal { min-width: 50px; padding: 6px 5px; font-size: 11px; }
+    .tools button { flex: 1 1 45%; justify-content: center; padding: 11px 8px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔬 Mini Electronics Lab · معمل الإلكترونيات الصغير</h1>
+  <p>وصّل المكونات واكتشف أسرار الدوائر الكهربائية بأمان! · Connect components & discover circuits safely!</p>
+  <div class="brand">إعداد: Engineer Aya Ashraf</div>
+</header>
+
+<main>
+  <section class="panel tools">
+    <button class="primary" onclick="addPart('led')">＋ إضافة LED · Add LED</button>
+    <button class="primary" onclick="addPart('buzzer')">＋ إضافة جرس · Add Buzzer</button>
+    <button class="primary" onclick="addPart('motor')">＋ إضافة موتور · Add Motor</button>
+    <button class="primary" onclick="addPart('switch')">＋ إضافة مفتاح · Add Switch</button>
+    <button onclick="undoWire()">↶ تراجع · Undo Wire</button>
+    <button class="danger" onclick="resetLab()">🔄 إعادة البداية · Reset</button>
+  </section>
+
+  <section class="panel">
+    <div id="status">ابدأ بإضافة مكوّن، ثم اضغط على طرفين لتوصيل سلك بينهما.<span class="bilingual-sub">Add a component, then click two terminals to connect a wire.</span></div>
+    <h2>⚡ مساحة توصيل الدائرة · Circuit Workspace</h2>
+    <div id="work">
+      <svg id="wires"></svg>
+      <div id="parts"></div>
+    </div>
+    <div class="legend">
+      🔴 السلك الأحمر: موجب (+) Red Wire: Positive &nbsp;|&nbsp; ⚫ السلك الأسود: سالب (−) Black Wire: Negative<br>
+      اسحب أي مكوّن لتحريكه ✋ أو اضغط 🔄 لتدويره · Drag any component to move ✋ or tap 🔄 to rotate!
+    </div>
+    <div class="tip">
+      💡 <b>التحدّي (Challenge):</b> وصّل موجب البطارية (+) بالطرف الموجب للـ LED، والسالب (−) بالسالب.<br>
+      <span class="bilingual-sub">Connect Battery (+) to LED (+), and Battery (−) to LED (−). Close the switch if used!</span>
+    </div>
+    <div class="warning-box">
+      ⚠️ <b>قاعدة الأمان (Safety Rule):</b> ممنوع توصيل طرفي البطارية ببعضهما (Short Circuit) أو توصيل طرفي اللمبة بنفسها (Bug)!<br>
+      <span class="bilingual-sub">Never connect Battery (+) directly to (−) [Short Circuit], or connect a component's (+) to its own (−) [Bug]!</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>🧠 هنتعلم إيه في المعمل؟ · What Will We Learn?</h2>
+    <ul>
+      <li><b>البطارية (Battery):</b> مصدر الطاقة وليها طرف موجب (+) وطرف سالب (−). <i>(Power source with + and − terminals).</i></li>
+      <li><b>القفلة الكهربائية (Short Circuit):</b> توصيل الموجب بالسالب مباشرة يسبب تلف وانفجار البطارية. <i>(Direct + to − connection damages the battery).</i></li>
+      <li><b>خطأ التوصيل الذاتي (Self-Loop Bug):</b> توصيل طرفي اللمبة أو المكوّن ببعضهما لا يمرر تياراً من البطارية ويعتبر خطأ برمجياً/هندسياً ❌. <i>(Connecting a component's terminals to each other is a circuit bug).</i></li>
+      <li><b>القطبية (Polarity):</b> الـ LED والـ Buzzer يعملان في اتجاه واحد فقط. <i>(LED & Buzzer work in one direction only).</i></li>
+      <li><b>الموتور والمفتاح (Motor & Switch):</b> الموتور يدور في اتجاهين، والمفتاح يفتح ويغلق الدائرة. <i>(Motor spins both ways; Switch controls flow).</i></li>
+    </ul>
+    <p class="small">محاكاة تعليمية تفاعلية لتعليم الأطفال مبادئ الإلكترونيات بأمان. · Interactive educational simulation for kids' electronics safety.</p>
+  </section>
+</main>
+
+<footer>Mini Electronics Lab · Engineer Aya Ashraf</footer>
+
+<script>
+const labels = {
+  led: '💡 لمبة · Red LED',
+  buzzer: '🔊 جرس · Buzzer',
+  motor: '⚙️ موتور · DC Motor',
+  switch: '🔘 مفتاح · Switch'
+};
+
+let parts = [];
+let wires = [];
+let selected = null;
+let draggingFrom = null;
+let dragPos = null;
+let batState = { x: null, y: null, rot: 0 };
+let movingPart = null;
+let seq = 1;
+let audioCtx = null;
+let buzzerOsc = null;
+let lastStateKey = '';
+
+const el = id => document.getElementById(id);
+const partsBox = el('parts');
+const work = el('work');
+const svg = el('wires');
+
+function setStatus(arText, enText, cls = '') {
+  const st = el('status');
+  st.innerHTML = `${arText}<span class="bilingual-sub">${enText}</span>`;
+  st.className = cls;
+}
+
+// --- نظام المؤثرات الصوتية (Web Audio API) ---
+function getAudioContext() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playClickSound(freq = 600) {
+  try {
+    const ctx = getAudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.4, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.09);
+  } catch (e) {}
+}
+
+function playSuccessChime() {
+  try {
+    const ctx = getAudioContext();
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const startTime = ctx.currentTime + i * 0.09;
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.12, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + 0.36);
+    });
+  } catch (e) {}
+}
+
+function playWarningTone() {
+  try {
+    const ctx = getAudioContext();
+    [320, 260].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const t = ctx.currentTime + i * 0.14;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.07, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.14);
+    });
+  } catch (e) {}
+}
+
+function playExplosionSound() {
+  try {
+    const ctx = getAudioContext();
+    const bufferSize = ctx.sampleRate * 0.7;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.18));
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(90, ctx.currentTime + 0.65);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.35, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.68);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start();
+
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(140, ctx.currentTime);
+    sub.frequency.exponentialRampToValueAtTime(32, ctx.currentTime + 0.5);
+    subGain.gain.setValueAtTime(0.3, ctx.currentTime);
+    subGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.52);
+    sub.connect(subGain);
+    subGain.connect(ctx.destination);
+    sub.start();
+    sub.stop(ctx.currentTime + 0.55);
+  } catch (e) {}
+}
+
+function startBuzzerSound() {
+  try {
+    const ctx = getAudioContext();
+    if (!buzzerOsc) {
+      buzzerOsc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      buzzerOsc.type = 'square';
+      buzzerOsc.frequency.value = 540;
+      gain.gain.value = 0.04;
+      buzzerOsc.connect(gain);
+      gain.connect(ctx.destination);
+      buzzerOsc.start();
+    }
+  } catch (e) {}
+}
+
+function stopBuzzerSound() {
+  if (buzzerOsc) {
+    try { buzzerOsc.stop(); } catch (e) {}
+    buzzerOsc = null;
+  }
+}
+
+// --- رسومات المكونات بصيغة SVG ---
+function getComponentSVG(type, id) {
+  if (type === 'battery') {
+    return `
+      <svg id="art-bat" viewBox="0 0 120 75" xmlns="http://www.w3.org/2000/svg">
+        <g class="normal-bat">
+          <rect x="8" y="29" width="8" height="17" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+          <rect x="104" y="29" width="8" height="17" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+          <rect x="16" y="15" width="88" height="45" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+          <path d="M16 23 C16 18 19 15 24 15 L44 15 L44 60 L24 60 C19 60 16 57 16 52 Z" fill="#f59e0b"/>
+          <rect x="20" y="20" width="80" height="6" rx="3" fill="rgba(255,255,255,0.22)"/>
+          <circle cx="30" cy="38" r="8" fill="#dc2626"/>
+          <path d="M30 33 V43 M25 38 H35" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="88" cy="38" r="8" fill="#475569"/>
+          <path d="M83 38 H93" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <text x="61" y="42" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle" font-family="Arial">1.5V</text>
+        </g>
+        <g class="boom-graphic">
+          <polygon points="60,4 72,22 96,12 85,33 110,42 86,51 95,70 71,59 60,74 49,59 25,70 34,51 10,42 35,33 24,12 48,22" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+          <polygon points="60,14 68,27 84,21 77,35 94,41 77,47 83,60 67,53 60,64 53,53 37,60 43,47 26,41 43,35 36,21 52,27" fill="#facc15"/>
+          <text x="60" y="45" fill="#7f1d1d" font-size="13" font-weight="900" text-anchor="middle" font-family="Arial">BOOM!</text>
+        </g>
+      </svg>`;
+  }
+
+  if (type === 'led') {
+    return `
+      <svg id="art-${id}" viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="glow-${id}" cx="50%" cy="40%" r="50%">
+            <stop offset="0%" stop-color="#ff4d4d" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#ff1a1a" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#ff0000" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle class="led-glow" cx="50" cy="34" r="36" fill="url(#glow-${id})"/>
+        <path d="M41 55 L41 78" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M59 55 L59 73" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M34 36 A16 16 0 0 1 66 36 L66 50 L34 50 Z" class="led-dome" fill="#fca5a5" stroke="#b91c1c" stroke-width="2.5"/>
+        <rect x="31" y="49" width="38" height="6" rx="2.5" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+        <path d="M40 33 A10 10 0 0 1 48 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-linecap="round"/>
+        <text x="33" y="75" fill="#dc2626" font-size="11" font-weight="bold">+</text>
+        <text x="66" y="75" fill="#334155" font-size="12" font-weight="bold">−</text>
+      </svg>`;
+  }
+
+  if (type === 'buzzer') {
+    return `
+      <svg id="art-${id}" viewBox="0 0 110 80" xmlns="http://www.w3.org/2000/svg">
+        <g class="buzzer-waves">
+          <path d="M22 24 C14 32, 14 48, 22 56" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+          <path d="M14 17 C3 29, 3 51, 14 63" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M88 24 C96 32, 96 48, 88 56" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+          <path d="M96 17 C107 29, 107 51, 96 63" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <g class="buzzer-body">
+          <circle cx="55" cy="40" r="27" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <circle cx="55" cy="40" r="20" fill="#475569" stroke="#64748b" stroke-width="1.5"/>
+          <circle cx="55" cy="40" r="7" fill="#0f172a"/>
+          <text x="41" y="28" fill="#f87171" font-size="11" font-weight="bold">+</text>
+        </g>
+      </svg>`;
+  }
+
+  if (type === 'motor') {
+    return `
+      <svg id="art-${id}" viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+        <rect x="44" y="20" width="54" height="40" rx="7" fill="#cbd5e1" stroke="#475569" stroke-width="2.5"/>
+        <rect x="98" y="26" width="8" height="28" rx="3" fill="#64748b" stroke="#334155" stroke-width="2"/>
+        <line x1="54" y1="20" x2="54" y2="60" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="88" y1="20" x2="88" y2="60" stroke="#94a3b8" stroke-width="2"/>
+        <text x="71" y="44" fill="#334155" font-size="12" font-weight="bold" text-anchor="middle" font-family="Arial">DC</text>
+        <rect x="24" y="36" width="20" height="8" rx="2" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <g class="motor-rotor">
+          <circle cx="36" cy="40" r="23" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M36 40 L31 16 A6 6 0 0 1 41 16 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5"/>
+          <path d="M36 40 L57 52 A6 6 0 0 1 52 60 Z" fill="#10b981" stroke="#047857" stroke-width="1.5"/>
+          <path d="M36 40 L15 52 A6 6 0 0 0 20 60 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+          <circle cx="36" cy="40" r="5" fill="#1e293b"/>
+        </g>
+      </svg>`;
+  }
+
+  // Switch (مفتاح كهربائي ملفوف 90 درجة - رأسي ليتطابق مع أطرافه العلوية والسفلية)
+  return `
+    <svg id="art-${id}" viewBox="0 0 90 80" xmlns="http://www.w3.org/2000/svg">
+      <rect x="18" y="6" width="54" height="68" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+      <line x1="45" y1="6" x2="45" y2="21" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+      <line x1="45" y1="59" x2="45" y2="74" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="45" cy="21" r="5.5" fill="#334155"/>
+      <circle cx="45" cy="59" r="5.5" fill="#2563eb"/>
+      <line id="lever-${id}" x1="45" y1="59" x2="45" y2="21" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round" style="transform-origin: 45px 59px; transition: transform 0.25s ease;"/>
+    </svg>`;
+}
+
+function addPart(type) {
+  if (parts.some(p => p.type === type)) {
+    playWarningTone();
+    setStatus(
+      'المكوّن ده موجود بالفعل على البوردة. جرّب توصيله الأول!',
+      'This component is already on the board. Try connecting it first!',
+      'bad'
+    );
+    return;
+  }
+  playClickSound(720);
+  const idx = parts.length + 1;
+  const boardW = work.clientWidth || 340;
+  const col = idx % 2;
+  const row = Math.floor(idx / 2);
+  const startX = Math.max(12, Math.min(boardW - 175, col === 1 ? boardW - 185 : 20));
+  const startY = Math.max(12, 16 + row * 195);
+  parts.push({ id: 'p' + seq++, type, closed: false, x: startX, y: startY, rot: 0 });
+  if (startY + 210 > work.clientHeight) {
+    work.style.minHeight = (startY + 225) + 'px';
+  }
+  render();
+  setStatus(
+    'جميل! تقدر تحرّك المكوّن أو تلفّه 🔄 وتوصّل أطرافه.',
+    'Great! Drag to move, tap 🔄 to rotate, and connect the terminals!'
+  );
+}
+
+function rotatePart(id) {
+  playClickSound(680);
+  if (id === 'bat') {
+    batState.rot = (batState.rot + 90) % 360;
+  } else {
+    const p = parts.find(x => x.id === id);
+    if (p) p.rot = (p.rot + 90) % 360;
+  }
+  render();
+}
+
+function enableCardDrag(card, itemObj) {
+  const onStart = (clientX, clientY, target) => {
+    if (target.closest('button')) return false;
+    const wRect = work.getBoundingClientRect();
+    movingPart = {
+      card,
+      item: itemObj,
+      offsetX: clientX - wRect.left - itemObj.x,
+      offsetY: clientY - wRect.top - itemObj.y
+    };
+    card.classList.add('dragging-card');
+    return true;
+  };
+
+  card.addEventListener('mousedown', (e) => {
+    if (onStart(e.clientX, e.clientY, e.target)) e.preventDefault();
+  });
+
+  card.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (onStart(t.clientX, t.clientY, e.target)) {
+      getAudioContext();
+    }
+  }, { passive: true });
+}
+
+function render() {
+  partsBox.innerHTML = '';
+
+  if (batState.x === null) {
+    batState.x = 20;
+    batState.y = 16;
+  }
+
+  // البطارية الأساسية
+  const bat = document.createElement('div');
+  bat.className = 'part';
+  bat.id = 'card-bat';
+  bat.style.left = batState.x + 'px';
+  bat.style.top = batState.y + 'px';
+  bat.style.transform = `rotate(${batState.rot}deg)`;
+  bat.innerHTML = `
+    <div class="part-header">
+      <h3>🔋 بطارية · 1.5V</h3>
+      <button class="rotate-btn" title="تدوير 90° · Rotate" onclick="rotatePart('bat')">🔄</button>
+    </div>
+    <div class="symbol">${getComponentSVG('battery', 'bat')}</div>
+    <div class="terminals">
+      <button class="terminal pos" data-node="bat+">+ موجب<br><small>POS</small></button>
+      <button class="terminal neg" data-node="bat-">− سالب<br><small>NEG</small></button>
+    </div>
+  `;
+  enableCardDrag(bat, batState);
+  partsBox.appendChild(bat);
+
+  // باقي المكونات المضافة
+  parts.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'part';
+    d.id = 'card-' + p.id;
+    d.style.left = p.x + 'px';
+    d.style.top = p.y + 'px';
+    d.style.transform = `rotate(${p.rot}deg)`;
+
+    const headerHTML = `
+      <div class="part-header">
+        <h3>${labels[p.type]}</h3>
+        <button class="rotate-btn" title="تدوير 90° · Rotate" onclick="rotatePart('${p.id}')">🔄</button>
+      </div>
+    `;
+
+    if (p.type === 'switch') {
+      d.innerHTML = `
+        ${headerHTML}
+        <div class="switch-vertical-box">
+          <button class="terminal" data-node="${p.id}+">طرف 1 · <small>IN</small></button>
+          <div class="symbol">${getComponentSVG(p.type, p.id)}</div>
+          <button class="terminal" data-node="${p.id}-">طرف 2 · <small>OUT</small></button>
+        </div>
+      `;
+      const sw = document.createElement('button');
+      sw.style.marginTop = '4px';
+      sw.style.justifyContent = 'center';
+      sw.style.fontSize = '12px';
+      sw.style.padding = '6px 10px';
+      sw.innerHTML = p.closed ? '🔓 افتح · Open' : '🔒 اقفل · Close';
+      sw.onclick = () => toggleSwitch(p.id);
+      d.appendChild(sw);
+    } else {
+      d.innerHTML = `
+        ${headerHTML}
+        <div class="symbol">${getComponentSVG(p.type, p.id)}</div>
+        <div class="terminals">
+          <button class="terminal pos" data-node="${p.id}+">+ موجب<br><small>POS</small></button>
+          <button class="terminal neg" data-node="${p.id}-">− سالب<br><small>NEG</small></button>
+        </div>
+      `;
+    }
+    enableCardDrag(d, p);
+    partsBox.appendChild(d);
+  });
+
+  document.querySelectorAll('.terminal').forEach(b => {
+    const node = b.dataset.node;
+    b.onclick = (e) => {
+      e.preventDefault();
+      pick(node);
+    };
+
+    // دعم اللمس والسحب بالإصبع على الموبايل والتابلت (Touch & Drag)
+    b.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      getAudioContext();
+      if (selected && selected !== node) {
+        pick(node);
+        draggingFrom = null;
+        dragPos = null;
+        return;
+      }
+      draggingFrom = node;
+      selected = node;
+      playClickSound(580);
+      document.querySelectorAll('.terminal').forEach(t => t.classList.remove('selected'));
+      b.classList.add('selected');
+      const t = e.touches[0];
+      const wRect = work.getBoundingClientRect();
+      dragPos = { x: t.clientX - wRect.left, y: t.clientY - wRect.top };
+      setStatus(
+        'اسحب بإصبعك للطرف التاني أو اضغط عليه! 👆',
+        'Drag your finger to the second terminal or tap it! 👆'
+      );
+      drawWires(lastStateKey === 'SHORT');
+    }, { passive: false });
+  });
+
+  if (selected) {
+    const selBtn = document.querySelector(`[data-node="${selected}"]`);
+    if (selBtn) selBtn.classList.add('selected');
+  }
+
+  evaluateCircuit();
+}
+
+function pick(node) {
+  if (!selected) {
+    selected = node;
+    playClickSound(580);
+    document.querySelector(`[data-node="${node}"]`).classList.add('selected');
+    setStatus(
+      'تمام! دلوقتي اضغط على الطرف التاني اللي هتوصل السلك بيه.',
+      'Awesome! Now click the second terminal to complete the wire.'
+    );
+    return;
+  }
+
+  if (node === selected) {
+    selected = null;
+    playClickSound(400);
+    render();
+    setStatus('تم إلغاء تحديد الطرف.', 'Terminal selection cancelled.');
+    return;
+  }
+
+  // منع تكرار نفس السلك مرتين
+  const exists = wires.some(w => (w.a === selected && w.b === node) || (w.a === node && w.b === selected));
+  if (!exists) {
+    wires.push({ a: selected, b: node });
+    playClickSound(840);
+  }
+  selected = null;
+  render();
+}
+
+function toggleSwitch(id) {
+  const p = parts.find(x => x.id === id);
+  if (!p) return;
+  p.closed = !p.closed;
+  playClickSound(p.closed ? 760 : 480);
+  render();
+}
+
+function point(node) {
+  const btn = document.querySelector(`[data-node="${node}"]`);
+  if (!btn) return null;
+  const r = btn.getBoundingClientRect();
+  const w = work.getBoundingClientRect();
+  return {
+    x: r.left + r.width / 2 - w.left,
+    y: r.top + r.height / 2 - w.top
+  };
+}
+
+function isSelfLoopWire(w) {
+  // التحقق مما إذا كان السلك يربط طرفي نفس المكوّن ببعضهما (مثل p1+ مع p1-)
+  const prefixA = w.a.replace(/[+-]$/, '');
+  const prefixB = w.b.replace(/[+-]$/, '');
+  return prefixA !== 'bat' && prefixA === prefixB && w.a !== w.b;
+}
+
+function drawPreviewWire() {
+  if (!draggingFrom || !dragPos) return;
+  const a = point(draggingFrom);
+  if (!a) return;
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const dx = dragPos.x - a.x;
+  const dy = dragPos.y - a.y;
+  const c1x = a.x + dx * 0.3;
+  const c2x = a.x + dx * 0.7;
+  const c1y = a.y + 35;
+  const c2y = dragPos.y + 35;
+
+  const isPos = draggingFrom === 'bat+' || draggingFrom.endsWith('+');
+  const color = isPos ? '#ef3038' : '#1e293b';
+
+  path.setAttribute('d', `M ${a.x} ${a.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${dragPos.x} ${dragPos.y}`);
+  path.setAttribute('class', 'wire');
+  path.setAttribute('stroke', color);
+  path.setAttribute('stroke-width', '5');
+  path.setAttribute('stroke-dasharray', '7 5');
+  path.setAttribute('opacity', '0.85');
+  svg.appendChild(path);
+
+  const tip = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  tip.setAttribute('cx', dragPos.x);
+  tip.setAttribute('cy', dragPos.y);
+  tip.setAttribute('r', '7');
+  tip.setAttribute('fill', color);
+  tip.setAttribute('stroke', '#ffffff');
+  tip.setAttribute('stroke-width', '2');
+  svg.appendChild(tip);
+}
+
+function drawWires(isShortCircuit = false) {
+  svg.innerHTML = '';
+  svg.setAttribute('viewBox', `0 0 ${work.clientWidth} ${work.clientHeight}`);
+
+  wires.forEach(w => {
+    const a = point(w.a);
+    const b = point(w.b);
+    if (!a || !b) return;
+
+    const selfBug = isSelfLoopWire(w);
+    const isErrorWire = isShortCircuit || selfBug;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    // إذا كان السلك يربط نفس المكوّن نجعل انحناءه واضحاً للأسفل ليظهر الخطأ بوضوح
+    const bend = selfBug ? 52 : Math.max(45, Math.min(115, Math.abs(dx) * 0.25 + Math.abs(dy) * 0.2));
+    const sign = selfBug ? 1 : (dy >= 0 ? 1 : -1);
+
+    const c1x = a.x + dx * 0.28;
+    const c2x = a.x + dx * 0.72;
+    const c1y = a.y + sign * bend;
+    const c2y = b.y + sign * bend;
+
+    path.setAttribute('d', `M ${a.x} ${a.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${b.x} ${b.y}`);
+    path.setAttribute('class', 'wire' + (isErrorWire ? ' short-wire' : ''));
+
+    const isPos = w.a === 'bat+' || w.b === 'bat+' || w.a.endsWith('+') || w.b.endsWith('+');
+    const color = isPos ? '#ef3038' : '#1e293b';
+
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', '5');
+    path.setAttribute('filter', 'drop-shadow(0px 3px 3px rgba(15,23,42,0.25))');
+    svg.appendChild(path);
+
+    [a, b].forEach(pt => {
+      const cap = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      cap.setAttribute('cx', pt.x);
+      cap.setAttribute('cy', pt.y);
+      cap.setAttribute('r', '5');
+      cap.setAttribute('fill', isErrorWire ? '#ef4444' : color);
+      cap.setAttribute('stroke', '#ffffff');
+      cap.setAttribute('stroke-width', '2');
+      svg.appendChild(cap);
+    });
+
+    // رسم علامة خطأ (X) في منتصف السلك إذا كان موصّلاً بنفس المكوّن (Bug)
+    if (selfBug) {
+      const midX = (a.x + b.x) / 2;
+      const midY = (a.y + b.y) / 2 + sign * (bend * 0.75);
+
+      const badgeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', midX);
+      circle.setAttribute('cy', midY);
+      circle.setAttribute('r', '13');
+      circle.setAttribute('fill', '#dc2626');
+      circle.setAttribute('stroke', '#ffffff');
+      circle.setAttribute('stroke-width', '2.5');
+      circle.setAttribute('filter', 'drop-shadow(0px 2px 4px rgba(0,0,0,0.3))');
+
+      const cross1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      cross1.setAttribute('x1', midX - 5);
+      cross1.setAttribute('y1', midY - 5);
+      cross1.setAttribute('x2', midX + 5);
+      cross1.setAttribute('y2', midY + 5);
+      cross1.setAttribute('stroke', '#ffffff');
+      cross1.setAttribute('stroke-width', '2.8');
+      cross1.setAttribute('stroke-linecap', 'round');
+
+      const cross2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      cross2.setAttribute('x1', midX + 5);
+      cross2.setAttribute('y1', midY - 5);
+      cross2.setAttribute('x2', midX - 5);
+      cross2.setAttribute('y2', midY + 5);
+      cross2.setAttribute('stroke', '#ffffff');
+      cross2.setAttribute('stroke-width', '2.8');
+      cross2.setAttribute('stroke-linecap', 'round');
+
+      badgeGroup.appendChild(circle);
+      badgeGroup.appendChild(cross1);
+      badgeGroup.appendChild(cross2);
+      svg.appendChild(badgeGroup);
+    }
+  });
+
+  drawPreviewWire();
+}
+
+// فحص الاتصال في الدائرة (BFS)
+function isConnected(start, end, ignoreLoadId = null) {
+  const graph = {};
+  const addEdge = (u, v) => {
+    (graph[u] ??= []).push(v);
+    (graph[v] ??= []).push(u);
+  };
+
+  wires.forEach(w => addEdge(w.a, w.b));
+
+  parts.forEach(p => {
+    if (p.id === ignoreLoadId) return;
+    // المفتاح المغلق فقط يسمح بمرور التيار كسلك
+    if (p.type === 'switch' && p.closed) {
+      addEdge(p.id + '+', p.id + '-');
+    }
+  });
+
+  const queue = [start];
+  const visited = new Set([start]);
+
+  while (queue.length > 0) {
+    const curr = queue.shift();
+    if (curr === end) return true;
+    for (const next of (graph[curr] || [])) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return false;
+}
+
+function evaluateCircuit() {
+  // تحريك ذراع المفتاح إن وجد
+  parts.forEach(p => {
+    if (p.type === 'switch') {
+      const lever = el('lever-' + p.id);
+      if (lever) {
+        lever.style.transform = p.closed ? 'rotate(0deg)' : 'rotate(28deg)';
+      }
+    }
+  });
+
+  // 1. فحص القفلة الكهربائية (Short Circuit): اتصال bat+ بـ bat- مباشرة أو عبر مفتاح مغلق فقط بدون أي حمل
+  const shortCircuit = isConnected('bat+', 'bat-');
+
+  const batArt = el('art-bat');
+  const batCard = el('card-bat');
+
+  if (shortCircuit) {
+    stopBuzzerSound();
+    work.classList.add('short-circuit-bg');
+    if (batArt) batArt.classList.add('exploded');
+    if (batCard) batCard.classList.add('error-part');
+
+    // إطفاء جميع المكونات لأن البطارية تلفت
+    parts.forEach(p => {
+      const art = el('art-' + p.id);
+      if (art) art.classList.remove('led-on', 'buzzer-on', 'motor-on', 'reverse');
+    });
+
+    drawWires(true);
+    setStatus(
+      '💥 بوووم! عملت قفلة كهربائية! وصلت موجب البطارية بالسالب مباشرة فالبطارية فرقعت والـ LED مش هتشتغل.',
+      'BOOM! Short Circuit! You connected Battery (+) directly to (−), so the battery exploded and the LED will not light up.',
+      'danger-alert'
+    );
+
+    if (lastStateKey !== 'SHORT') {
+      playExplosionSound();
+      lastStateKey = 'SHORT';
+    }
+    return;
+  } else {
+    work.classList.remove('short-circuit-bg');
+    if (batArt) batArt.classList.remove('exploded');
+    if (batCard) batCard.classList.remove('error-part');
+    drawWires(false);
+  }
+
+  // 2. فحص خطأ توصيل المكوّن بنفسه (Self-Loop Bug)
+  const selfLoopWires = wires.filter(isSelfLoopWire);
+  const buggedPartIds = new Set(selfLoopWires.map(w => w.a.replace(/[+-]$/, '')));
+
+  // 3. فحص عمل كل مكوّن وفحص عكس القطبية
+  let activeParts = [];
+  let reversedWarnings = [];
+
+  parts.forEach(p => {
+    const card = el('card-' + p.id);
+    const art = el('art-' + p.id);
+    if (card) card.classList.remove('error-part');
+
+    if (buggedPartIds.has(p.id)) {
+      if (card) card.classList.add('error-part');
+      if (art) art.classList.remove('led-on', 'buzzer-on', 'motor-on', 'reverse');
+      return;
+    }
+
+    if (p.type === 'switch') return;
+
+    const forward = isConnected('bat+', p.id + '+') && isConnected(p.id + '-', 'bat-');
+    const reverse = isConnected('bat+', p.id + '-') && isConnected(p.id + '+', 'bat-');
+
+    let isOn = false;
+    let isRev = false;
+
+    if (p.type === 'led' || p.type === 'buzzer') {
+      if (forward) {
+        isOn = true;
+        activeParts.push(p);
+      } else if (reverse) {
+        reversedWarnings.push(p);
+        if (card) card.classList.add('error-part');
+      }
+    } else if (p.type === 'motor') {
+      if (forward || reverse) {
+        isOn = true;
+        isRev = reverse && !forward;
+        activeParts.push(p);
+      }
+    }
+
+    if (art) {
+      art.classList.toggle('led-on', p.type === 'led' && isOn);
+      art.classList.toggle('buzzer-on', p.type === 'buzzer' && isOn);
+      art.classList.toggle('motor-on', p.type === 'motor' && isOn);
+      art.classList.toggle('reverse', p.type === 'motor' && isRev);
+    }
+  });
+
+  // صوت الجرس إن كان يعمل
+  if (activeParts.some(p => p.type === 'buzzer')) {
+    startBuzzerSound();
+  } else {
+    stopBuzzerSound();
+  }
+
+  // تحديث الرسائل والمؤثرات الصوتية التشجيعية
+  const currentKey = activeParts.map(p => p.id).join(',') +
+                     '|rev:' + reversedWarnings.map(p => p.id).join(',') +
+                     '|bug:' + [...buggedPartIds].join(',');
+
+  if (buggedPartIds.size > 0) {
+    setStatus(
+      '🐞 خطأ توصيل (Bug)! إنت وصلت طرف الموجب والسالب للمكوّن ببعض، لازم توصلهم بالبطارية مش ببعض!',
+      'Connection Bug! You connected the component’s (+) and (−) to itself. Connect them to the Battery instead!',
+      'danger-alert'
+    );
+    if (lastStateKey !== currentKey) {
+      playWarningTone();
+    }
+  } else if (reversedWarnings.length > 0 && activeParts.length === 0) {
+    const namesAr = reversedWarnings.map(p => p.type === 'led' ? 'الـ LED' : 'الـ Buzzer').join(' و ');
+    const namesEn = reversedWarnings.map(p => p.type === 'led' ? 'LED' : 'Buzzer').join(' & ');
+    setStatus(
+      `⚠️ تنبيه يا بطل! إنت عكست الأطراف في ${namesAr} (وصلت الموجب بالسالب)، اعكس السلكين وجرب تاني.`,
+      `Polarity Alert! You reversed the terminals on the ${namesEn}. Swap the wires and try again!`,
+      'bad'
+    );
+    if (lastStateKey !== currentKey) {
+      playWarningTone();
+    }
+  } else if (activeParts.length > 0) {
+    const hasRevMotor = activeParts.some(p => p.type === 'motor' && el('art-' + p.id)?.classList.contains('reverse'));
+    const extraAr = hasRevMotor ? ' (الموتور بيلف في الاتجاه العكسي 🔄)' : '';
+    const extraEn = hasRevMotor ? ' (Motor spinning in reverse 🔄)' : '';
+    setStatus(
+      '🎉 برافو يا مهندس! الدائرة اكتملت بنجاح والمكوّن شغّال! ⚡' + extraAr,
+      'Awesome job Engineer! The circuit is complete and working! ⚡' + extraEn,
+      'good'
+    );
+    if (lastStateKey !== currentKey && !activeParts.some(p => p.type === 'buzzer')) {
+      playSuccessChime();
+    }
+  } else if (wires.length > 0) {
+    const hasOpenSwitch = parts.some(p => p.type === 'switch' && !p.closed);
+    if (hasOpenSwitch) {
+      setStatus(
+        '💡 السلوك متوصلة، بس المفتاح (Switch) لسه مفتوح! اضغط على "اقفل · Close" عشان الكهرباء تعدّي.',
+        'Wires are connected, but the Switch is still open! Click "Close" to let current flow.'
+      );
+    } else {
+      setStatus(
+        'شغل ممتاز! كمّل توصيل باقي الأسلاك بين البطارية والمكوّن عشان تقفل الدائرة.',
+        'Great start! Connect the remaining wires between the Battery and the component.'
+      );
+    }
+  } else {
+    setStatus(
+      'ابدأ بإضافة مكوّن، ثم اضغط على طرفين لتوصيل سلك بينهما.',
+      'Add a component, then click two terminals to connect a wire.'
+    );
+  }
+
+  lastStateKey = currentKey;
+}
+
+function undoWire() {
+  if (wires.length === 0) {
+    setStatus('مفيش أسلاك تتراجع عنها!', 'No wires to undo!');
+    return;
+  }
+  wires.pop();
+  selected = null;
+  playClickSound(450);
+  render();
+}
+
+function resetLab() {
+  parts = [];
+  wires = [];
+  selected = null;
+  batState = { x: 20, y: 16, rot: 0 };
+  work.style.minHeight = '';
+  lastStateKey = '';
+  stopBuzzerSound();
+  playClickSound(520);
+  render();
+  setStatus('بدأنا من جديد! أضف مكوّنًا وابدأ التوصيل.', 'Started fresh! Add a component and start connecting.');
+}
+
+window.addEventListener('resize', () => drawWires(lastStateKey === 'SHORT'));
+
+function updateCardPosition(clientX, clientY) {
+  if (!movingPart) return;
+  const wRect = work.getBoundingClientRect();
+  const maxX = Math.max(8, work.clientWidth - movingPart.card.offsetWidth - 8);
+  const maxY = Math.max(8, work.clientHeight - movingPart.card.offsetHeight - 8);
+
+  const nx = Math.max(8, Math.min(maxX, clientX - wRect.left - movingPart.offsetX));
+  const ny = Math.max(8, Math.min(maxY, clientY - wRect.top - movingPart.offsetY));
+
+  movingPart.item.x = nx;
+  movingPart.item.y = ny;
+  movingPart.card.style.left = nx + 'px';
+  movingPart.card.style.top = ny + 'px';
+  drawWires(lastStateKey === 'SHORT');
+}
+
+window.addEventListener('mousemove', (e) => {
+  if (movingPart) {
+    updateCardPosition(e.clientX, e.clientY);
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (movingPart) {
+    movingPart.card.classList.remove('dragging-card');
+    movingPart = null;
+  }
+});
+
+// أحداث حركة الإصبع ورفعه لإكمال السحب على الموبايل
+work.addEventListener('touchmove', (e) => {
+  if (movingPart && e.touches.length === 1) {
+    e.preventDefault();
+    const t = e.touches[0];
+    updateCardPosition(t.clientX, t.clientY);
+    return;
+  }
+  if (!draggingFrom) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  const wRect = work.getBoundingClientRect();
+  dragPos = { x: t.clientX - wRect.left, y: t.clientY - wRect.top };
+  drawWires(lastStateKey === 'SHORT');
+}, { passive: false });
+
+window.addEventListener('touchend', (e) => {
+  if (movingPart) {
+    movingPart.card.classList.remove('dragging-card');
+    movingPart = null;
+    return;
+  }
+  if (!draggingFrom) return;
+  const t = e.changedTouches[0];
+  const target = document.elementFromPoint(t.clientX, t.clientY);
+  const termBtn = target ? target.closest('.terminal') : null;
+
+  const startNode = draggingFrom;
+  draggingFrom = null;
+  dragPos = null;
+
+  if (termBtn && termBtn.dataset.node && termBtn.dataset.node !== startNode) {
+    selected = startNode;
+    pick(termBtn.dataset.node);
+  } else {
+    drawWires(lastStateKey === 'SHORT');
+  }
+});
+
+render();
+</script>
+</body>
+</html>
