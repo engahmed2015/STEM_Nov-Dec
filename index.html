@@ -48,6 +48,155 @@
       gap: 18px;
     }
 
+    /* كارت تسجيل اسم الطالب والفصل والفريق */
+    .student-reg-card {
+      background: linear-gradient(145deg, #1e293b, #131c31);
+      border: 2px solid var(--purple);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: 0 8px 25px rgba(106, 27, 154, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .reg-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 10px;
+    }
+
+    .reg-header h3 {
+      font-size: 1.2rem;
+      color: var(--orange);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reg-badge {
+      background: rgba(106, 27, 154, 0.3);
+      color: #e9d5ff;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .reg-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .reg-label {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .reg-input {
+      width: 100%;
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .reg-input:focus {
+      border-color: var(--orange);
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      flex: 1;
+      min-width: 52px;
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      color: #e2e8f0;
+      padding: 8px 6px;
+      border-radius: 11px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--orange);
+    }
+
+    .chip-btn.selected {
+      background: var(--purple);
+      border-color: var(--orange);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .chip-btn.team-chip.selected {
+      background: linear-gradient(135deg, var(--orange), #d97706);
+      border-color: #fff;
+      color: #0f172a;
+    }
+
+    .reg-summary {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px dashed #475569;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .reg-summary b {
+      color: #38bdf8;
+      font-size: 0.95rem;
+    }
+
+    .btn-save-student {
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      border: 1.5px solid var(--orange);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(106, 27, 154, 0.35);
+    }
+
+    .btn-save-student:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-save-student:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     /* شريط التنبيه العلوي وإرسال الرابط للواتساب */
     .desktop-notice-bar {
       background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
@@ -552,6 +701,69 @@
 
   <div class="container">
 
+    <!-- مربع تسجيل اسم الطالب والفصل والفريق -->
+    <section class="student-reg-card" id="student-reg-box">
+      <div class="reg-header">
+        <h3><span>🪪</span><span>سجل اسمك وفريقك</span></h3>
+        <span class="reg-badge" id="reg-status-badge">مطلوب للدرجات</span>
+      </div>
+
+      <div class="reg-field">
+        <label class="reg-label" for="reg-student-name">اسم الطالب (ثلاثي):</label>
+        <input 
+          type="text" 
+          id="reg-student-name" 
+          class="reg-input" 
+          placeholder="اكتب اسمك بالكامل هنا..." 
+          oninput="updateRegSummary()"
+        />
+      </div>
+
+      <div class="reg-field">
+        <span class="reg-label">1. اختر المرحلة:</span>
+        <div class="chip-group" id="grade-chips">
+          <button type="button" class="chip-btn" data-val="j1" onclick="selectRegGrade(this, 'j1')">J1</button>
+          <button type="button" class="chip-btn" data-val="j2" onclick="selectRegGrade(this, 'j2')">J2</button>
+          <button type="button" class="chip-btn" data-val="j3" onclick="selectRegGrade(this, 'j3')">J3</button>
+          <button type="button" class="chip-btn" data-val="j4" onclick="selectRegGrade(this, 'j4')">J4</button>
+          <button type="button" class="chip-btn" data-val="j5" onclick="selectRegGrade(this, 'j5')">J5</button>
+          <button type="button" class="chip-btn" data-val="j6" onclick="selectRegGrade(this, 'j6')">J6</button>
+          <button type="button" class="chip-btn" data-val="m1" onclick="selectRegGrade(this, 'm1')">M1</button>
+        </div>
+      </div>
+
+      <div class="reg-field">
+        <span class="reg-label">2. اختر الفصل / الشعبة (A - D):</span>
+        <div class="chip-group" id="section-chips">
+          <button type="button" class="chip-btn" data-val="a" onclick="selectRegSection(this, 'a')">A</button>
+          <button type="button" class="chip-btn" data-val="b" onclick="selectRegSection(this, 'b')">B</button>
+          <button type="button" class="chip-btn" data-val="c" onclick="selectRegSection(this, 'c')">C</button>
+          <button type="button" class="chip-btn" data-val="d" onclick="selectRegSection(this, 'd')">D</button>
+        </div>
+      </div>
+
+      <div class="reg-field">
+        <span class="reg-label">3. اختر فريقك (Team A - F):</span>
+        <div class="chip-group" id="team-chips">
+          <button type="button" class="chip-btn team-chip" data-val="A" onclick="selectRegTeam(this, 'A')">Team A</button>
+          <button type="button" class="chip-btn team-chip" data-val="B" onclick="selectRegTeam(this, 'B')">Team B</button>
+          <button type="button" class="chip-btn team-chip" data-val="C" onclick="selectRegTeam(this, 'C')">Team C</button>
+          <button type="button" class="chip-btn team-chip" data-val="D" onclick="selectRegTeam(this, 'D')">Team D</button>
+          <button type="button" class="chip-btn team-chip" data-val="E" onclick="selectRegTeam(this, 'E')">Team E</button>
+          <button type="button" class="chip-btn team-chip" data-val="F" onclick="selectRegTeam(this, 'F')">Team F</button>
+        </div>
+      </div>
+
+      <div class="reg-summary">
+        <span>كود الفصل المختار: <b id="summary-class-code" dir="ltr">--</b></span>
+        <span>الفريق: <b id="summary-team-code" dir="ltr">--</b></span>
+      </div>
+
+      <button type="button" class="btn-save-student" id="btn-save-student" onclick="registerStudentTeam()">
+        ✅ حفظ وتسجيل بياناتي في الفريق
+      </button>
+    </section>
+
     <!-- شريط التنبيه العلوي وإرسال الرابط للواتساب -->
     <div class="desktop-notice-bar">
       <div class="notice-top">
@@ -718,6 +930,9 @@
     const DB_AUTH = "kKR31b65ApUG9pCqRwB4w8ousVEnmBzOB2vzHHZT";
 
     let currentRatingValue = 5;
+    let regGrade = "";
+    let regSection = "";
+    let regTeam = "";
 
     // نظام المؤثرات الصوتية الرقمية التفاعلية عبر Web Audio API
     let audioCtx = null;
@@ -765,6 +980,148 @@
       } catch (e) {}
     }
 
+    // دوال اختيار المرحلة والفصل والفريق للتسجيل
+    function selectRegGrade(btn, val) {
+      playSound('click');
+      regGrade = val;
+      document.querySelectorAll('#grade-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      updateRegSummary();
+    }
+
+    function selectRegSection(btn, val) {
+      playSound('click');
+      regSection = val;
+      document.querySelectorAll('#section-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      updateRegSummary();
+    }
+
+    function selectRegTeam(btn, val) {
+      playSound('click');
+      regTeam = val;
+      document.querySelectorAll('#team-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      updateRegSummary();
+    }
+
+    function updateRegSummary() {
+      const classCode = (regGrade && regSection) ? (regGrade + regSection) : "--";
+      document.getElementById('summary-class-code').innerText = classCode;
+      document.getElementById('summary-team-code').innerText = regTeam ? ("Team " + regTeam) : "--";
+    }
+
+    // تسجيل الطالب في كائن teams بقاعدة البيانات بنفس بنية بيانات صفحة الدرجات دون مسح أي سجل قديم
+    function registerStudentTeam() {
+      const nameInput = document.getElementById('reg-student-name');
+      const studentName = nameInput.value.trim();
+      const saveBtn = document.getElementById('btn-save-student');
+      const statusBadge = document.getElementById('reg-status-badge');
+
+      if (!studentName) {
+        alert("من فضلك اكتب اسمك أولاً");
+        nameInput.focus();
+        return;
+      }
+      if (!regGrade) {
+        alert("من فضلك اختر المرحلة (J1 - J6 أو M1)");
+        return;
+      }
+      if (!regSection) {
+        alert("من فضلك اختر الفصل / الشعبة (A - D)");
+        return;
+      }
+      if (!regTeam) {
+        alert("من فضلك اختر فريقك (Team A - F)");
+        return;
+      }
+
+      const classCode = regGrade + regSection;
+
+      // حفظ محلي في متصفح الطالب لتسهيل التعرف عليه مستقبلاً
+      try {
+        localStorage.setItem('rp_student_profile', JSON.stringify({
+          name: studentName,
+          grade: regGrade,
+          section: regSection,
+          classCode: classCode,
+          team: regTeam
+        }));
+      } catch (e) {}
+
+      saveBtn.disabled = true;
+      saveBtn.innerText = "جاري التسجيل في قاعدة البيانات...";
+
+      // كائن الطالب متوافق مع بنية ملف الدرجات المحلي + بيانات التعريف للدمج التلقائي
+      const studentPayload = {
+        name: studentName,
+        classCode: classCode,
+        team: regTeam,
+        weeklyScores: {},
+        absentWeeks: {},
+        timestamp: new Date().toISOString()
+      };
+
+      // الإرسال عبر POST داخل مسار teams/{classCode}/{team} لإضافة سجل جديد بمفتاح فريد دون المساس بأي بيانات أخرى
+      fetch(`${DB_BASE_URL}/teams/${encodeURIComponent(classCode)}/${encodeURIComponent(regTeam)}.json?auth=${DB_AUTH}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(studentPayload)
+      })
+      .then(res => res.json())
+      .then(data => {
+        playSound('success');
+        statusBadge.innerText = "تم التسجيل ✓";
+        statusBadge.style.background = "rgba(34, 197, 94, 0.2)";
+        statusBadge.style.color = "#4ade80";
+        statusBadge.style.borderColor = "#22c55e";
+
+        saveBtn.innerText = `✅ تم تسجيل (${studentName}) في ${classCode.toUpperCase()} - Team ${regTeam}`;
+        saveBtn.style.background = "#15803d";
+
+        setTimeout(() => {
+          saveBtn.disabled = false;
+          saveBtn.innerText = "🔄 تحديث أو تسجيل طالب آخر";
+          saveBtn.style.background = "";
+        }, 4000);
+      })
+      .catch(err => {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "✅ حفظ وتسجيل بياناتي في الفريق";
+        alert("تعذر الاتصال بقاعدة البيانات، تأكد من الإنترنت وحاول مرة أخرى.");
+      });
+    }
+
+    // استرجاع بيانات الطالب المحفوظة محلياً عند فتح الصفحة
+    function loadSavedStudentProfile() {
+      try {
+        const raw = localStorage.getItem('rp_student_profile');
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.name) {
+          document.getElementById('reg-student-name').value = saved.name;
+        }
+        if (saved.grade) {
+          const gBtn = document.querySelector(`#grade-chips .chip-btn[data-val="${saved.grade}"]`);
+          if (gBtn) selectRegGrade(gBtn, saved.grade);
+        }
+        if (saved.section) {
+          const sBtn = document.querySelector(`#section-chips .chip-btn[data-val="${saved.section}"]`);
+          if (sBtn) selectRegSection(sBtn, saved.section);
+        }
+        if (saved.team) {
+          const tBtn = document.querySelector(`#team-chips .chip-btn[data-val="${saved.team}"]`);
+          if (tBtn) selectRegTeam(tBtn, saved.team);
+        }
+        if (saved.name && saved.classCode && saved.team) {
+          const statusBadge = document.getElementById('reg-status-badge');
+          statusBadge.innerText = `مسجل: ${saved.classCode.toUpperCase()} - ${saved.team}`;
+          statusBadge.style.background = "rgba(56, 189, 248, 0.2)";
+          statusBadge.style.color = "#38bdf8";
+        }
+      } catch (e) {}
+    }
+
     // تحديد النجوم
     function selectStar(val) {
       currentRatingValue = val;
@@ -780,9 +1137,10 @@
       });
     }
 
-    // تفعيل النجوم الـ 5 افتراضياً عند التحميل
+    // تفعيل النجوم الـ 5 افتراضياً واستعادة بيانات الطالب عند التحميل
     window.addEventListener('DOMContentLoaded', () => {
       selectStar(5);
+      loadSavedStudentProfile();
     });
 
     // 1. إرسال رقم الواتساب إلى Firebase في كائن numbers باستخدام POST لإنشاء سجل جديد دون مسح القديم
